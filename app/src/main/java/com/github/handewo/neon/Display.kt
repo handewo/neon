@@ -1,34 +1,38 @@
-package com.github.handewo.neon// Replace with your package name
+package com.github.handewo.neon
 
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
-import android.content.Context
 import android.content.pm.ActivityInfo
 import android.os.Build
 import android.os.Bundle
 import android.text.StaticLayout
-import android.text.TextPaint
-import android.text.TextUtils
-import android.util.DisplayMetrics
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
-import android.util.Log
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.animation.LinearInterpolator
-import androidx.annotation.RequiresApi
+import android.widget.FrameLayout
 import androidx.appcompat.app.AppCompatActivity
+import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.doOnLayout
 import com.google.android.material.textview.MaterialTextView
 
 class DisplayActivity : AppCompatActivity() {
-    private var cutoutLeft = 0
-    private var cutoutTop = 0
-    private var cutoutRight = 0
-    private var cutoutBottom = 0
+    private lateinit var contentRoot: FrameLayout
+    private lateinit var displayView: View
+    private lateinit var displayText: MaterialTextView
+    private lateinit var displayConstraint: ConstraintLayout
+    private lateinit var neonText: String
 
+    private var speed = 200L
+    private var verticalMode = false
+    private var maxLine = 3
+    private var animationStarted = false
 
     @SuppressLint("SourceLockedOrientationActivity")
     private fun setOrientation(o: Int) {
@@ -40,171 +44,155 @@ class DisplayActivity : AppCompatActivity() {
         }
     }
 
-    @RequiresApi(Build.VERSION_CODES.R)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_display)
-        val displayView = findViewById<View>(R.id.display_scroll)
+
+        contentRoot = window.decorView.findViewById(android.R.id.content)
+        displayView = findViewById(R.id.display_scroll)
+        displayText = findViewById(R.id.display_text)
+        displayConstraint = findViewById(R.id.display_constraint)
+
         val cutoutMode = intent.getBooleanExtra("CUTOUT", false)
+        neonText = intent.getStringExtra("NEON_TEXT") ?: getString(R.string.default_text)
+        val fontSize = intent.getIntExtra("FONT_SIZE", 60).coerceAtLeast(1)
+        val fontColor = intent.getIntExtra("FONT_COLOR", 0xFF000000.toInt())
+        val bgColor = intent.getIntExtra("BG_COLOR", 0xFFFFFFFF.toInt())
+        speed = intent.getLongExtra("SPEED", 200L)
+        val shadow = intent.getFloatExtra("SHADOW", 30f).coerceAtLeast(0f)
+        val orientation = intent.getIntExtra("ORIENTATION", 0)
+        verticalMode = intent.getBooleanExtra("VERTICAL_MODE", false)
+        maxLine = intent.getIntExtra("MAX_LINE", 3).coerceAtLeast(1)
+
+        setOrientation(orientation)
+
         window.attributes.layoutInDisplayCutoutMode =
-            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-        val rootView = window.decorView.findViewById<ViewGroup>(android.R.id.content)
-        rootView.setOnApplyWindowInsetsListener { _, insets ->
-            val cutout = insets.displayCutout
-            if (cutout != null && !cutoutMode) {
-                cutoutLeft = cutout.safeInsetLeft
-                cutoutTop = cutout.safeInsetTop
-                cutoutRight = cutout.safeInsetRight
-                cutoutBottom = cutout.safeInsetBottom
-                // Adjust layout to cover the cutout area
-                displayView.setPadding(
-                    cutoutLeft,
-                    cutoutTop,
-                    cutoutRight,
-                    cutoutBottom
-                )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            } else {
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
-            insets
+
+        contentRoot.setBackgroundColor(bgColor)
+        displayText.text = neonText
+        displayText.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat())
+        displayText.setTextColor(fontColor)
+        displayText.setShadowLayer(shadow, 0f, 0f, fontColor)
+
+        if (verticalMode) {
+            displayText.maxLines = Int.MAX_VALUE
+            displayText.ellipsize = null
+            displayText.setHorizontallyScrolling(false)
+        } else {
+            displayText.maxLines = 1
+            displayText.ellipsize = null
+            displayText.setHorizontallyScrolling(true)
         }
 
-        Log.d(
-            "DisplayActivity",
-            "cutout, left: $cutoutLeft, top: $cutoutTop, right: $cutoutRight, bottom: $cutoutBottom"
-        )
-        // Hide system bars using WindowInsetsControllerCompat
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).let { controller ->
             controller.hide(
-                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-                        or WindowInsetsCompat.Type.captionBar() or WindowInsetsCompat.Type.mandatorySystemGestures() or WindowInsetsCompat.Type.systemGestures() or WindowInsetsCompat.Type.tappableElement()
+                WindowInsetsCompat.Type.statusBars() or
+                    WindowInsetsCompat.Type.navigationBars() or
+                    WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.captionBar() or
+                    WindowInsetsCompat.Type.mandatorySystemGestures() or
+                    WindowInsetsCompat.Type.systemGestures() or
+                    WindowInsetsCompat.Type.tappableElement()
             )
             controller.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
 
-        val displayText = findViewById<MaterialTextView>(R.id.display_text)
-        val displayConstraint =
-            findViewById<androidx.constraintlayout.widget.ConstraintLayout>(R.id.display_constraint)
-
-        val neonText = intent.getStringExtra("NEON_TEXT") ?: getString(R.string.default_text)
-        // Get font size, default 60
-        val fontSize = intent.getIntExtra("FONT_SIZE", 60)
-        val fontColor = intent.getIntExtra("FONT_COLOR", 0xFF000000.toInt())
-        val bgColor = intent.getIntExtra("BG_COLOR", 0xFFFFFFFF.toInt())
-        val speed = intent.getLongExtra("SPEED", 200)
-        val shadow = intent.getFloatExtra("SHADOW", 30f)
-        val orientation = intent.getIntExtra("ORIENTATION", 0)
-        val verticalMode = intent.getBooleanExtra("VERTICAL_MODE", false)
-        // val maxLine = intent.getIntExtra("MAX_LINE", 1)
-
-        setOrientation(orientation)
-        displayView.setBackgroundColor(bgColor)
-        displayText.text = neonText
-        // Set font size
-        displayText.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat())
-
-        val screenWidth = getScreenWidth(this, cutoutLeft, cutoutRight)
-        val screenHeight = getScreenHeight(this, cutoutTop, cutoutBottom)
-        //displayConstraint.minHeight = screenHeight
-
-        if (verticalMode) {
-            displayText.ellipsize = TextUtils.TruncateAt.START
-            val height = getTextHeight(neonText, screenWidth, cutoutLeft, cutoutRight, displayText)
-            displayText.height = height.toInt()
-            displayText.layoutParams.height = height.toInt()
-            displayText.layoutParams.width = screenWidth
-            displayConstraint.layoutParams.width = ViewGroup.LayoutParams.MATCH_PARENT
-            displayText.setHorizontallyScrolling(false)
-            Log.d(
-                "DisplayActivity",
-                "vertical mode, text height: $height, screen height: $screenHeight, screen width: $screenWidth"
-            )
-        } else {
-            Log.d("DisplayActivity", "horizontal mode")
-            displayText.maxLines = 1
+        ViewCompat.setOnApplyWindowInsetsListener(contentRoot) { view, insets ->
+            val cutout = insets.displayCutout
+            if (!cutoutMode && cutout != null) {
+                view.setPadding(
+                    cutout.safeInsetLeft,
+                    cutout.safeInsetTop,
+                    cutout.safeInsetRight,
+                    cutout.safeInsetBottom
+                )
+            } else if (cutoutMode) {
+                view.setPadding(0, 0, 0, 0)
+            }
+            // Wait for layout after padding is applied so sizing uses the visible area.
+            view.doOnLayout { startScrolling() }
+            insets
         }
+    }
 
-        val paint = displayText.paint
-        val textWidth = paint.measureText(neonText)
+    private fun startScrolling() {
+        if (animationStarted) return
 
-        // Scrolling animation
+        val availableWidth =
+            contentRoot.width - contentRoot.paddingLeft - contentRoot.paddingRight
+        val availableHeight =
+            contentRoot.height - contentRoot.paddingTop - contentRoot.paddingBottom
+        if (availableWidth <= 0 || availableHeight <= 0) return
+
+        val textWidth = displayText.paint.measureText(neonText)
+        val textHeight = if (verticalMode) getTextHeight(neonText, availableWidth) else 0f
+
         val animation = if (verticalMode) {
-            val height = getTextHeight(neonText, screenWidth, cutoutLeft, cutoutRight, displayText)
+            val lineHeight = displayText.lineHeight.toFloat()
+                .takeIf { it > 0f }
+                ?: (displayText.textSize * 1.2f)
+            val viewportHeight = (lineHeight * maxLine).toInt()
+                .coerceIn(1, availableHeight)
+
+            (displayView.layoutParams as FrameLayout.LayoutParams).apply {
+                height = viewportHeight
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            displayView.requestLayout()
+
+            displayConstraint.layoutParams.width = ViewGroup.LayoutParams.MATCH_PARENT
+            displayText.layoutParams.width = availableWidth
+            displayText.layoutParams.height = textHeight.toInt()
+
+            if (textHeight <= viewportHeight) {
+                animationStarted = true
+                return
+            }
+
             ObjectAnimator.ofFloat(
                 displayText,
                 "translationY",
-                screenHeight.toFloat() + (height - screenHeight) / 2,
-                -height
+                (viewportHeight + textHeight) / 2f,
+                -(viewportHeight + textHeight) / 2f
             )
         } else {
+            if (textWidth <= availableWidth) {
+                animationStarted = true
+                return
+            }
             ObjectAnimator.ofFloat(
                 displayText,
                 "translationX",
-                screenWidth.toFloat(),
+                availableWidth.toFloat(),
                 -textWidth
             )
         }
 
-        // Set neon-like color and glow
-        displayText.setTextColor(fontColor)
-        displayText.setShadowLayer(
-            shadow,
-            0f,
-            0f,
-            fontColor
-        )
-
-        Log.d("Editor", "Speed: " + (20450 - speed * 10).toString())
-        animation.duration = 20450 - speed * 10 // Adjust duration as needed
+        animation.duration = (20450L - speed * 10L).coerceIn(100L, 60_000L)
         animation.repeatCount = ObjectAnimator.INFINITE
         animation.repeatMode = ObjectAnimator.RESTART
         animation.interpolator = LinearInterpolator()
-        if (!verticalMode && screenWidth < textWidth) {
-            animation.start()
-        }
-        if (verticalMode && screenHeight < getTextHeight(
-                neonText,
-                screenWidth,
-                cutoutLeft,
-                cutoutRight,
-                displayText
-            )
-        ) {
+        animationStarted = true
+
+        if (verticalMode) {
+            // Start after the new viewport size has been laid out.
+            displayView.doOnLayout { animation.start() }
+        } else {
             animation.start()
         }
     }
-}
 
-fun getScreenWidth(context: Context, cutoutLeft: Int, cutoutRight: Int): Int {
-    val metrics: DisplayMetrics = context.resources.displayMetrics
-    return metrics.widthPixels - cutoutLeft - cutoutRight
-}
-
-fun getScreenHeight(context: Context, cutoutTop: Int, cutoutBottom: Int): Int {
-    val metrics: DisplayMetrics = context.resources.displayMetrics
-    return metrics.heightPixels - cutoutTop - cutoutBottom
-}
-
-fun getTextHeight(
-    text: String,
-    screenWidth: Int,
-    cutoutLeft: Int,
-    cutoutRight: Int,
-    displayText: MaterialTextView
-): Float {
-    val paint = displayText.paint
-    val textPaint = TextPaint()
-    textPaint.textSize = displayText.textSize
-    textPaint.typeface = displayText.typeface
-    val staticLayout = StaticLayout.Builder.obtain(
-        text,
-        0,
-        text.length,
-        paint,
-        screenWidth - cutoutLeft - cutoutRight
-    )
-        .build()
-    val numLines = staticLayout.lineCount
-    val fm = paint.fontMetrics
-    return numLines * (fm.bottom - fm.top) + (numLines - 1) * fm.leading
+    private fun getTextHeight(text: String, width: Int): Float {
+        val layout = StaticLayout.Builder.obtain(text, 0, text.length, displayText.paint, width)
+            .build()
+        return layout.height.toFloat()
+    }
 }

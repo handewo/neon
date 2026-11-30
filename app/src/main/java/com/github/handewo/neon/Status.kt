@@ -25,11 +25,8 @@ data class EditorStatus(
 // Create a DAO to access the database
 @androidx.room.Dao
 interface EditorStatusDao {
-    @androidx.room.Insert
-    suspend fun insert(editorStatus: EditorStatus)
-
-    @androidx.room.Update
-    suspend fun update(editorStatus: EditorStatus)
+    @androidx.room.Insert(onConflict = androidx.room.OnConflictStrategy.REPLACE)
+    suspend fun save(editorStatus: EditorStatus)
 
     @androidx.room.Query("SELECT * FROM editor_status WHERE id = 1")
     suspend fun getLastStatus(): EditorStatus?
