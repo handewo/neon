@@ -2,7 +2,9 @@ package com.github.handewo.neon
 
 import android.content.Intent
 import android.os.Bundle
+import android.text.Editable
 import android.text.TextUtils
+import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.View
 import android.widget.Button
@@ -15,6 +17,7 @@ import com.google.android.material.slider.Slider
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.android.material.textfield.TextInputEditText
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.math.RoundingMode
 import java.text.NumberFormat
@@ -22,7 +25,25 @@ import java.text.NumberFormat
 class EditorActivity : AppCompatActivity() {
 
     private lateinit var editorStatusDao: EditorStatusDao
-    private var statusLoaded = false
+    private val applicationScope
+        get() = (application as NeonApplication).applicationScope
+    private var pendingDbJob: Job? = null
+    private var restoringStatus = false
+
+    private val textChangeWatcher = object : TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+        override fun afterTextChanged(s: Editable?) {
+            if (!restoringStatus) cancelPendingDbWork()
+        }
+    }
+
+    /** Keep an in-flight restore or first-run insert from overwriting fresh input. */
+    private fun cancelPendingDbWork() {
+        pendingDbJob?.cancel()
+        pendingDbJob = null
+    }
+
     private var fontSize = 60 // Initial font size
     private var editText: TextInputEditText? = null
     private var fontColor = 0xFF000000.toInt()
@@ -62,7 +83,8 @@ class EditorActivity : AppCompatActivity() {
     }
 
     private fun saveEditorStatus() {
-        if (!statusLoaded || !::editorStatusDao.isInitialized) return
+        if (!::editorStatusDao.isInitialized) return
+        cancelPendingDbWork()
         val editorStatus = EditorStatus(
             id = 1,
             text = editText?.text.toString(),
@@ -76,7 +98,7 @@ class EditorActivity : AppCompatActivity() {
             verticalMode = verticalMode,
             maxLine = maxLine
         )
-        lifecycleScope.launch {
+        applicationScope.launch {
             editorStatusDao.save(editorStatus)
         }
     }
@@ -88,6 +110,7 @@ class EditorActivity : AppCompatActivity() {
 
 
         editText = findViewById<TextInputEditText>(R.id.editor_text)
+        editText?.addTextChangedListener(textChangeWatcher)
         val fontSizeSeekBar = findViewById<Slider>(R.id.font_size_seekbar)
         val speedSeekBar = findViewById<Slider>(R.id.speed_seekbar)
         val displayButton = findViewById<Button>(R.id.display_button)
@@ -101,9 +124,9 @@ class EditorActivity : AppCompatActivity() {
         val orientationMenu = findViewById<MaterialAutoCompleteTextView>(R.id.orientation_view)
         editorStatusDao = AppDatabase.getDatabase(applicationContext).editorStatusDao()
         // Restore editor status
-        lifecycleScope.launch {
-            val orientationArray = resources.obtainTypedArray(R.array.orientation_options)
+        pendingDbJob = lifecycleScope.launch {
             val lastStatus = editorStatusDao.getLastStatus()
+            val orientationArray = resources.getStringArray(R.array.orientation_options)
             if (lastStatus != null) {
                 val restoredFontSize = lastStatus.fontSize.toFloat()
                     .coerceIn(fontSizeSeekBar.valueFrom, fontSizeSeekBar.valueTo)
@@ -114,10 +137,15 @@ class EditorActivity : AppCompatActivity() {
                 val restoredMaxLine = lastStatus.maxLine.toFloat()
                     .coerceIn(maxlineSeekBar.valueFrom, maxlineSeekBar.valueTo).toInt()
                 val restoredOrientation =
-                    lastStatus.orientation.coerceIn(0, orientationArray.length() - 1)
+                    lastStatus.orientation.coerceIn(0, orientationArray.lastIndex)
 
-                orientationMenu.setText(orientationArray.getString(restoredOrientation), false)
-                editText?.setText(lastStatus.text)
+                orientationMenu.setText(orientationArray[restoredOrientation], false)
+                restoringStatus = true
+                try {
+                    editText?.setText(lastStatus.text)
+                } finally {
+                    restoringStatus = false
+                }
                 editText?.setTextSize(TypedValue.COMPLEX_UNIT_SP, restoredFontSize)
                 fontSizeSeekBar.value = restoredFontSize
                 speedSeekBar.value = restoredSpeed
@@ -139,7 +167,7 @@ class EditorActivity : AppCompatActivity() {
                 updateEditorBgColor()
                 updateEditorMode(maxLineLinear)
             } else {
-                orientationMenu.setText(orientationArray.getString(0), false)
+                orientationMenu.setText(orientationArray[0], false)
                 val editorStatus = EditorStatus(
                     id = 1,
                     text = editText?.text.toString(),
@@ -153,10 +181,10 @@ class EditorActivity : AppCompatActivity() {
                     verticalMode = verticalMode,
                     maxLine = maxLine
                 )
-                editorStatusDao.save(editorStatus)
+                pendingDbJob = applicationScope.launch {
+                    editorStatusDao.save(editorStatus)
+                }
             }
-            orientationArray.recycle()
-            statusLoaded = true
         }
         val colors = arrayListOf(
             "#ffffff", "#f6e58d", "#FFE7BA", "#ff7979", "#badc58", "#dff9fb",
@@ -166,6 +194,7 @@ class EditorActivity : AppCompatActivity() {
             "#000000"
         )
         fontColorButton.setOnClickListener {
+            cancelPendingDbWork()
             MaterialColorPickerDialog.Builder(this)
                 .setTitle(getString(R.string.font_color))
                 .setColorShape(ColorShape.SQAURE)
@@ -180,6 +209,7 @@ class EditorActivity : AppCompatActivity() {
         }
 
         bgColorButton.setOnClickListener {
+            cancelPendingDbWork()
             MaterialColorPickerDialog.Builder(this)
                 .setTitle(getString(R.string.background_color))
                 .setColorShape(ColorShape.SQAURE)
@@ -194,6 +224,7 @@ class EditorActivity : AppCompatActivity() {
         }
 
         displayButton.setOnClickListener {
+            cancelPendingDbWork()
             val textToDisplay = editText?.text.toString()
             val intent = Intent(this, DisplayActivity::class.java)
             intent.putExtra("NEON_TEXT", textToDisplay)
@@ -210,16 +241,19 @@ class EditorActivity : AppCompatActivity() {
         }
 
         cutoutSwitch.setOnCheckedChangeListener { _, isChecked ->
+            cancelPendingDbWork()
             cutout = isChecked
         }
 
         verticalSwitch.setOnCheckedChangeListener { _, isChecked ->
+            cancelPendingDbWork()
             verticalMode = isChecked
             updateEditorMode(maxLineLinear)
         }
 
         fontSizeSeekBar.addOnChangeListener { _, value, fromUser ->
             if (fromUser) {
+                cancelPendingDbWork()
                 fontSize = value.toInt()
                 editText?.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat())
             }
@@ -232,6 +266,7 @@ class EditorActivity : AppCompatActivity() {
         }
         speedSeekBar.addOnChangeListener { _, value, fromUser ->
             if (fromUser) {
+                cancelPendingDbWork()
                 speed = value.toLong()
             }
         }
@@ -243,6 +278,7 @@ class EditorActivity : AppCompatActivity() {
         }
         shadowSeekBar.addOnChangeListener { _, value, fromUser ->
             if (fromUser) {
+                cancelPendingDbWork()
                 shadow = value
                 editText?.setShadowLayer(
                     shadow,
@@ -254,6 +290,7 @@ class EditorActivity : AppCompatActivity() {
         }
         maxlineSeekBar.addOnChangeListener { _, value, fromUser ->
             if (fromUser) {
+                cancelPendingDbWork()
                 maxLine = value.toInt()
                 updateEditorLine()
             }
@@ -265,6 +302,7 @@ class EditorActivity : AppCompatActivity() {
             format.format(value.toDouble())
         }
         orientationMenu.setOnItemClickListener { _, _, position, _ ->
+            cancelPendingDbWork()
             orientation = position
         }
 

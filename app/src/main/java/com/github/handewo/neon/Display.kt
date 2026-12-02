@@ -121,6 +121,11 @@ class DisplayActivity : AppCompatActivity() {
             view.doOnLayout { startScrolling() }
             insets
         }
+
+        // Fallback: insets are normally dispatched before the first layout, but if
+        // they are not, still start scrolling so the text is never left static.
+        // animationStarted guards against a double start.
+        contentRoot.doOnLayout { startScrolling() }
     }
 
     private fun startScrolling() {
@@ -139,8 +144,8 @@ class DisplayActivity : AppCompatActivity() {
             val lineHeight = displayText.lineHeight.toFloat()
                 .takeIf { it > 0f }
                 ?: (displayText.textSize * 1.2f)
-            val viewportHeight = (lineHeight * maxLine).toInt()
-                .coerceIn(1, availableHeight)
+            val viewportHeight =
+                DisplayMath.verticalViewportHeight(lineHeight, maxLine, availableHeight)
 
             (displayView.layoutParams as FrameLayout.LayoutParams).apply {
                 height = viewportHeight
@@ -152,7 +157,7 @@ class DisplayActivity : AppCompatActivity() {
             displayText.layoutParams.width = availableWidth
             displayText.layoutParams.height = textHeight.toInt()
 
-            if (textHeight <= viewportHeight) {
+            if (!DisplayMath.needsVerticalScroll(textHeight, viewportHeight)) {
                 animationStarted = true
                 return
             }
@@ -160,11 +165,11 @@ class DisplayActivity : AppCompatActivity() {
             ObjectAnimator.ofFloat(
                 displayText,
                 "translationY",
-                (viewportHeight + textHeight) / 2f,
-                -(viewportHeight + textHeight) / 2f
+                DisplayMath.verticalStartOffset(viewportHeight, textHeight),
+                DisplayMath.verticalEndOffset(viewportHeight, textHeight)
             )
         } else {
-            if (textWidth <= availableWidth) {
+            if (!DisplayMath.needsHorizontalScroll(textWidth, availableWidth)) {
                 animationStarted = true
                 return
             }
@@ -176,7 +181,7 @@ class DisplayActivity : AppCompatActivity() {
             )
         }
 
-        animation.duration = (20450L - speed * 10L).coerceIn(100L, 60_000L)
+        animation.duration = DisplayMath.scrollDurationMs(speed)
         animation.repeatCount = ObjectAnimator.INFINITE
         animation.repeatMode = ObjectAnimator.RESTART
         animation.interpolator = LinearInterpolator()

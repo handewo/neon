@@ -1,9 +1,15 @@
+import com.android.build.api.variant.FilterConfiguration
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     id("com.google.devtools.ksp")
 }
+
+val abiFilter: String? = providers.gradleProperty("abiFilter").orNull
+val abiCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86" to 3, "x86_64" to 4)
+val baseVersionCode = 5
 
 android {
     namespace = "com.github.handewo.neon"
@@ -13,10 +19,25 @@ android {
         applicationId = "com.github.handewo.neon"
         minSdk = 28
         targetSdk = 34
-        versionCode = 5
+        versionCode = baseVersionCode
         versionName = "0.5"
 
+        abiFilter?.let { ndk { abiFilters += it } }
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // F-Droid builds one ABI per build block with -PabiFilter=...; normal
+    // release builds produce one split APK per ABI.
+    if (abiFilter == null) {
+        splits {
+            abi {
+                isEnable = true
+                reset()
+                include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+                isUniversalApk = false
+            }
+        }
     }
 
     dependenciesInfo {
@@ -28,7 +49,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -44,6 +66,18 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            val abi = abiFilter ?: output.filters
+                .find { it.filterType == FilterConfiguration.FilterType.ABI }
+                ?.identifier
+            val abiCode = abi?.let { abiCodes[it] } ?: return@forEach
+            output.versionCode.set(baseVersionCode * 10 + abiCode)
+        }
     }
 }
 
