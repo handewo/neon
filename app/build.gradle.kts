@@ -9,7 +9,7 @@ plugins {
 
 val abiFilter: String? = providers.gradleProperty("abiFilter").orNull
 val abiCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86" to 3, "x86_64" to 4)
-val baseVersionCode = 5
+val baseVersionCode = 6
 
 android {
     namespace = "com.github.handewo.neon"
@@ -20,7 +20,7 @@ android {
         minSdk = 28
         targetSdk = 34
         versionCode = baseVersionCode
-        versionName = "0.5"
+        versionName = "0.5.1"
 
         abiFilter?.let { ndk { abiFilters += it } }
 
