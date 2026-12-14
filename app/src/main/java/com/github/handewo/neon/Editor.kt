@@ -17,7 +17,6 @@ import com.google.android.material.slider.Slider
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.android.material.textfield.TextInputEditText
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.math.RoundingMode
 import java.text.NumberFormat
@@ -27,21 +26,19 @@ class EditorActivity : AppCompatActivity() {
     private lateinit var editorStatusDao: EditorStatusDao
     private val applicationScope
         get() = (application as NeonApplication).applicationScope
-    private var pendingDbJob: Job? = null
-    private var restoringStatus = false
+    private val restoreState = EditorRestoreState()
 
     private val textChangeWatcher = object : TextWatcher {
         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
         override fun afterTextChanged(s: Editable?) {
-            if (!restoringStatus) cancelPendingDbWork()
+            restoreState.onEdited(EditorField.TEXT)
         }
     }
 
-    /** Keep an in-flight restore or first-run insert from overwriting fresh input. */
-    private fun cancelPendingDbWork() {
-        pendingDbJob?.cancel()
-        pendingDbJob = null
+    /** Applies one stored setting, unless the user already changed it on this instance. */
+    private inline fun restore(field: EditorField, apply: () -> Unit) {
+        if (restoreState.shouldRestore(field)) apply()
     }
 
     private var fontSize = 60 // Initial font size
@@ -75,6 +72,9 @@ class EditorActivity : AppCompatActivity() {
     }
 
     private fun updateEditorMode(maxLineLayout: LinearLayout) {
+        // Single-line mode draws line breaks as spaces and gives the keyboard no Enter
+        // key, so vertical mode has to leave it.
+        editText?.setSingleLine(!verticalMode)
         editText?.ellipsize =
             if (verticalMode) TextUtils.TruncateAt.START else TextUtils.TruncateAt.END
         editText?.setHorizontallyScrolling(!verticalMode)
@@ -82,22 +82,25 @@ class EditorActivity : AppCompatActivity() {
         updateEditorLine()
     }
 
+    /** The editor's current state, as it is stored. */
+    private fun currentStatus() = EditorStatus(
+        id = 1,
+        text = editText?.text.toString(),
+        fontSize = fontSize,
+        fontColor = fontColor,
+        speed = speed,
+        bgColor = bgColor,
+        cutout = cutout,
+        shadow = shadow,
+        orientation = orientation,
+        verticalMode = verticalMode,
+        maxLine = maxLine
+    )
+
     private fun saveEditorStatus() {
-        if (!::editorStatusDao.isInitialized) return
-        cancelPendingDbWork()
-        val editorStatus = EditorStatus(
-            id = 1,
-            text = editText?.text.toString(),
-            fontSize = fontSize,
-            fontColor = fontColor,
-            speed = speed,
-            bgColor = bgColor,
-            cutout = cutout,
-            shadow = shadow,
-            orientation = orientation,
-            verticalMode = verticalMode,
-            maxLine = maxLine
-        )
+        // Saving before the stored status has been read would overwrite it with defaults.
+        if (!restoreState.isLoaded || !::editorStatusDao.isInitialized) return
+        val editorStatus = currentStatus()
         applicationScope.launch {
             editorStatusDao.save(editorStatus)
         }
@@ -123,8 +126,9 @@ class EditorActivity : AppCompatActivity() {
         val maxLineLinear = findViewById<LinearLayout>(R.id.scrolling_maxline)
         val orientationMenu = findViewById<MaterialAutoCompleteTextView>(R.id.orientation_view)
         editorStatusDao = AppDatabase.getDatabase(applicationContext).editorStatusDao()
-        // Restore editor status
-        pendingDbJob = lifecycleScope.launch {
+        // Restore editor status. The restore is never cancelled: it skips only the
+        // settings the user has already changed on this instance (see EditorRestoreState).
+        lifecycleScope.launch {
             val lastStatus = editorStatusDao.getLastStatus()
             val orientationArray = resources.getStringArray(R.array.orientation_options)
             if (lastStatus != null) {
@@ -139,52 +143,50 @@ class EditorActivity : AppCompatActivity() {
                 val restoredOrientation =
                     lastStatus.orientation.coerceIn(0, orientationArray.lastIndex)
 
-                orientationMenu.setText(orientationArray[restoredOrientation], false)
-                restoringStatus = true
-                try {
-                    editText?.setText(lastStatus.text)
-                } finally {
-                    restoringStatus = false
+                restoreState.withStoredValues {
+                    restore(EditorField.TEXT) { editText?.setText(lastStatus.text) }
+                    restore(EditorField.FONT_SIZE) {
+                        fontSize = restoredFontSize.toInt()
+                        editText?.setTextSize(TypedValue.COMPLEX_UNIT_SP, restoredFontSize)
+                        fontSizeSeekBar.value = restoredFontSize
+                    }
+                    restore(EditorField.SPEED) {
+                        speed = restoredSpeed.toLong()
+                        speedSeekBar.value = restoredSpeed
+                    }
+                    restore(EditorField.SHADOW) {
+                        shadow = restoredShadow
+                        shadowSeekBar.value = restoredShadow
+                    }
+                    restore(EditorField.MAX_LINE) {
+                        maxLine = restoredMaxLine
+                        maxlineSeekBar.value = restoredMaxLine.toFloat()
+                    }
+                    restore(EditorField.ORIENTATION) {
+                        orientation = restoredOrientation
+                        orientationMenu.setText(orientationArray[restoredOrientation], false)
+                    }
+                    restore(EditorField.CUTOUT) {
+                        cutout = lastStatus.cutout
+                        cutoutSwitch.isChecked = lastStatus.cutout
+                    }
+                    restore(EditorField.VERTICAL_MODE) {
+                        verticalMode = lastStatus.verticalMode
+                        verticalSwitch.isChecked = lastStatus.verticalMode
+                    }
+                    restore(EditorField.FONT_COLOR) { fontColor = lastStatus.fontColor }
+                    restore(EditorField.BG_COLOR) { bgColor = lastStatus.bgColor }
                 }
-                editText?.setTextSize(TypedValue.COMPLEX_UNIT_SP, restoredFontSize)
-                fontSizeSeekBar.value = restoredFontSize
-                speedSeekBar.value = restoredSpeed
-                shadowSeekBar.value = restoredShadow
-                maxlineSeekBar.value = restoredMaxLine.toFloat()
-
-                cutoutSwitch.isChecked = lastStatus.cutout
-                verticalSwitch.isChecked = lastStatus.verticalMode
-                fontSize = restoredFontSize.toInt()
-                speed = restoredSpeed.toLong()
-                fontColor = lastStatus.fontColor
-                bgColor = lastStatus.bgColor
-                cutout = lastStatus.cutout
-                shadow = restoredShadow
-                orientation = restoredOrientation
-                verticalMode = lastStatus.verticalMode
-                maxLine = restoredMaxLine
                 updateEditorFontColor()
                 updateEditorBgColor()
                 updateEditorMode(maxLineLinear)
             } else {
                 orientationMenu.setText(orientationArray[0], false)
-                val editorStatus = EditorStatus(
-                    id = 1,
-                    text = editText?.text.toString(),
-                    fontSize = fontSize,
-                    fontColor = fontColor,
-                    speed = speed,
-                    bgColor = bgColor,
-                    cutout = cutout,
-                    shadow = shadow,
-                    orientation = orientation,
-                    verticalMode = verticalMode,
-                    maxLine = maxLine
-                )
-                pendingDbJob = applicationScope.launch {
-                    editorStatusDao.save(editorStatus)
-                }
+                // First launch: create the row that later saves replace. It runs before the
+                // editor is allowed to save, so it can never land on top of a save.
+                editorStatusDao.save(currentStatus())
             }
+            restoreState.markLoaded()
         }
         val colors = arrayListOf(
             "#ffffff", "#f6e58d", "#FFE7BA", "#ff7979", "#badc58", "#dff9fb",
@@ -194,7 +196,6 @@ class EditorActivity : AppCompatActivity() {
             "#000000"
         )
         fontColorButton.setOnClickListener {
-            cancelPendingDbWork()
             MaterialColorPickerDialog.Builder(this)
                 .setTitle(getString(R.string.font_color))
                 .setColorShape(ColorShape.SQAURE)
@@ -202,6 +203,7 @@ class EditorActivity : AppCompatActivity() {
                 .setDefaultColor(0xFF000000.toInt())
                 .setColorListener { color, _ ->
                     // Handle Color Selection
+                    restoreState.onEdited(EditorField.FONT_COLOR)
                     fontColor = color
                     updateEditorFontColor()
                 }
@@ -209,7 +211,6 @@ class EditorActivity : AppCompatActivity() {
         }
 
         bgColorButton.setOnClickListener {
-            cancelPendingDbWork()
             MaterialColorPickerDialog.Builder(this)
                 .setTitle(getString(R.string.background_color))
                 .setColorShape(ColorShape.SQAURE)
@@ -217,6 +218,7 @@ class EditorActivity : AppCompatActivity() {
                 .setDefaultColor(0xFFFFFFFF.toInt())
                 .setColorListener { color, _ ->
                     // Handle Color Selection
+                    restoreState.onEdited(EditorField.BG_COLOR)
                     bgColor = color
                     updateEditorBgColor()
                 }
@@ -224,7 +226,6 @@ class EditorActivity : AppCompatActivity() {
         }
 
         displayButton.setOnClickListener {
-            cancelPendingDbWork()
             val textToDisplay = editText?.text.toString()
             val intent = Intent(this, DisplayActivity::class.java)
             intent.putExtra("NEON_TEXT", textToDisplay)
@@ -241,19 +242,19 @@ class EditorActivity : AppCompatActivity() {
         }
 
         cutoutSwitch.setOnCheckedChangeListener { _, isChecked ->
-            cancelPendingDbWork()
+            restoreState.onEdited(EditorField.CUTOUT)
             cutout = isChecked
         }
 
         verticalSwitch.setOnCheckedChangeListener { _, isChecked ->
-            cancelPendingDbWork()
+            restoreState.onEdited(EditorField.VERTICAL_MODE)
             verticalMode = isChecked
             updateEditorMode(maxLineLinear)
         }
 
         fontSizeSeekBar.addOnChangeListener { _, value, fromUser ->
             if (fromUser) {
-                cancelPendingDbWork()
+                restoreState.onEdited(EditorField.FONT_SIZE)
                 fontSize = value.toInt()
                 editText?.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat())
             }
@@ -266,7 +267,7 @@ class EditorActivity : AppCompatActivity() {
         }
         speedSeekBar.addOnChangeListener { _, value, fromUser ->
             if (fromUser) {
-                cancelPendingDbWork()
+                restoreState.onEdited(EditorField.SPEED)
                 speed = value.toLong()
             }
         }
@@ -278,7 +279,7 @@ class EditorActivity : AppCompatActivity() {
         }
         shadowSeekBar.addOnChangeListener { _, value, fromUser ->
             if (fromUser) {
-                cancelPendingDbWork()
+                restoreState.onEdited(EditorField.SHADOW)
                 shadow = value
                 editText?.setShadowLayer(
                     shadow,
@@ -290,7 +291,7 @@ class EditorActivity : AppCompatActivity() {
         }
         maxlineSeekBar.addOnChangeListener { _, value, fromUser ->
             if (fromUser) {
-                cancelPendingDbWork()
+                restoreState.onEdited(EditorField.MAX_LINE)
                 maxLine = value.toInt()
                 updateEditorLine()
             }
@@ -302,7 +303,7 @@ class EditorActivity : AppCompatActivity() {
             format.format(value.toDouble())
         }
         orientationMenu.setOnItemClickListener { _, _, position, _ ->
-            cancelPendingDbWork()
+            restoreState.onEdited(EditorField.ORIENTATION)
             orientation = position
         }
 
@@ -321,12 +322,16 @@ class EditorActivity : AppCompatActivity() {
     }
 
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
-        super.onRestoreInstanceState(savedInstanceState)
-        val editorText =
-            savedInstanceState.getString("editor_text", getString(R.string.default_text))
-        val savedFontSize = savedInstanceState.getInt("font_size", 60)
-        editText?.setText(editorText)
-        editText?.setTextSize(TypedValue.COMPLEX_UNIT_SP, savedFontSize.toFloat())
+        // Instance state and view state carry saved values, not user input, so they must
+        // not block the stored status that is about to be restored from the database.
+        restoreState.withStoredValues {
+            super.onRestoreInstanceState(savedInstanceState)
+            val editorText =
+                savedInstanceState.getString("editor_text", getString(R.string.default_text))
+            val savedFontSize = savedInstanceState.getInt("font_size", 60)
+            editText?.setText(editorText)
+            editText?.setTextSize(TypedValue.COMPLEX_UNIT_SP, savedFontSize.toFloat())
+        }
     }
 
 

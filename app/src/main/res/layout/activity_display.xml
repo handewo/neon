@@ -16,7 +16,6 @@
             android:id="@+id/display_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:inputType="text"
             android:scrollHorizontally="true"
             android:textSize="100sp"
             app:layout_constraintBottom_toBottomOf="parent"

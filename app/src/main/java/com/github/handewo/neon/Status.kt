@@ -59,9 +59,11 @@ abstract class AppDatabase : androidx.room.RoomDatabase() {
     }
 }
 
+// Booleans are written as 0/1. SQLite before 3.23, as shipped on API 28 and 29, has no
+// boolean constants and would store `false` as the text 'false' instead of the number 0.
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("ALTER TABLE editor_status ADD COLUMN cutout INTEGER NOT NULL DEFAULT false")
+        db.execSQL("ALTER TABLE editor_status ADD COLUMN cutout INTEGER NOT NULL DEFAULT 0")
     }
 }
 
@@ -79,7 +81,7 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
 
 val MIGRATION_4_5 = object : Migration(4, 5) {
     override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("ALTER TABLE editor_status ADD COLUMN verticalMode INTEGER NOT NULL DEFAULT false")
+        db.execSQL("ALTER TABLE editor_status ADD COLUMN verticalMode INTEGER NOT NULL DEFAULT 0")
     }
 }
 

@@ -1,6 +1,6 @@
 # Neon
 
-A simple app which scroll text on full screen.
+A simple app that scrolls text on the full screen.
 
 [<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
      alt="Get it on F-Droid"
@@ -13,15 +13,18 @@ Or download the latest APK from the [Releases Section](https://github.com/handew
 * Ad free.
 * No need any permission.
 * Customize color of font,background and scrolling speed.
+* Adjust the glow of the text.
+* Scroll horizontally or vertically, with up to 30 visible lines and your own line breaks.
+* Lock the screen orientation.
+* Draw into the display cutout (notch) area.
+
 ## Roadmap
 
-* support scrolling horizontal
-* support multi lines
 * support picking image as background
 
 ## Getting Started
 
-1. Clone the repository: `git clone https://github.com/your-username/neon.git`
+1. Clone the repository: `git clone https://github.com/handewo/neon.git`
 2. Open the project in Android Studio.
 3. Build and run the app on your device or emulator.
 

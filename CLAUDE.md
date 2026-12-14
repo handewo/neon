@@ -27,9 +27,10 @@ Requirements: JDK 17 (AGP 8.7 requirement), Android SDK Platform 34. Open in And
 
 Notes:
 
-- No CI configuration exists; run the checks locally.
+- CI is `.github/workflows/android.yml`. On pushes to `main` and on pull requests it runs `testDebugUnitTest`, `lintDebug` and `assembleDebug`. It does not build the release variant or run instrumented tests, so run `assembleRelease` and `connectedDebugAndroidTest` locally before a release.
 - Release builds have no signing config, so `assembleRelease` produces an unsigned APK. F-Droid builds from source.
-- `versionCode`/`versionName` live in `app/build.gradle.kts`; bump both for a release.
+- `versionCode`/`versionName` live in `app/build.gradle.kts`; bump `baseVersionCode` and `versionName` for a release.
+- Release builds are split per ABI (one APK each for armeabi-v7a, arm64-v8a, x86 and x86_64), and `onVariants` rewrites each split's `versionCode` to `baseVersionCode * 10 + abiCode` (armeabi-v7a = 1, arm64-v8a = 2, x86 = 3, x86_64 = 4). Passing `-PabiFilter=<abi>` disables the splits and builds a single APK for that ABI.
 - Dependency versions are managed in `gradle/libs.versions.toml` (version catalog). Prefer adding dependencies there.
 - Toolchain: Gradle 8.9, AGP 8.7.3, Kotlin 2.0.0, KSP 2.0.0-1.0.22, minSdk 28, compile/targetSdk 34, Java/Kotlin target 11.
 
@@ -40,23 +41,28 @@ Notes:
 1. `EditorActivity` (launcher, `Editor.kt`) shows the editor/preview, loads the saved `EditorStatus`, and binds all controls.
 2. Pressing **Display** starts `DisplayActivity` with Intent extras (font size, colors, speed, shadow, orientation, cutout, vertical mode, max line).
 3. `DisplayActivity` (`Display.kt`) renders the text fullscreen and starts an infinite `ObjectAnimator`:
-   - Horizontal mode: `translationX` from screen width to `-textWidth`.
-   - Vertical mode: text is measured with `StaticLayout`; `maxLine` sets the height of the scrolling viewport (number of visible lines), and the full text scrolls through it via `translationY`.
+   - Horizontal mode: `translationX` from screen width to `-textWidth`. Line breaks cannot be shown on one line, so `onCreate` turns them into spaces.
+   - Vertical mode: text is measured with `StaticLayout`; `maxLine` sets the height of the scrolling viewport (number of visible lines), and the full text scrolls through it via `translationY`. Line breaks are kept, and long lines wrap to the screen width.
    - `LinearInterpolator`, `INFINITE`/`RESTART`.
+   - The animator is paused in `onStop`, resumed in `onStart` and cancelled in `onDestroy`. It never ends on its own, and the framework holds a running animator, so without the cancel every display screen would leak.
 4. `Status.kt` contains the Room `EditorStatus` entity, DAO, database, and migrations. There is only **one row, with `id = 1`**.
 
 ### Persistence
 
 - Database: `editor_database`, schema version **6**, built in `AppDatabase.getDatabase()`.
 - `EditorStatusDao` exposes `save` (`INSERT ... REPLACE`) and `getLastStatus()` (`WHERE id = 1`).
-- The editor restores from the DB in `onCreate` inside `lifecycleScope.launch`, and saves in `onPause`.
-- Migrations `MIGRATION_1_2` … `MIGRATION_5_6` are hand-written and registered in `AppDatabase`. Never bump `@Database(version = ...)` without adding and registering a migration.
+- The editor restores from the DB in `onCreate` inside `lifecycleScope.launch`, and saves in `onPause` on `NeonApplication.applicationScope`, so the write outlives the activity.
+- `EditorRestoreState` coordinates restore and save:
+  - Nothing is saved before the stored status has been read (`isLoaded`), or the editor's defaults would overwrite it.
+  - The restore is never cancelled. It is applied field by field with `restore(EditorField.X) { ... }`, which skips only the fields the user already changed on the current instance.
+  - Widget listeners report user edits with `restoreState.onEdited(EditorField.X)`. Code that writes saved values instead of user input (`onRestoreInstanceState`, applying the stored status) must run inside `restoreState.withStoredValues { ... }`, or it is mistaken for a user edit and the stored value is skipped.
+- Migrations `MIGRATION_1_2` … `MIGRATION_5_6` are hand-written and registered in `AppDatabase`. Never bump `@Database(version = ...)` without adding and registering a migration. Write booleans as `0`/`1`, not `false`/`true`: the SQLite on API 28 and 29 (3.22) has no boolean constants and would store `false` as the text `'false'`.
 
 ### Intent contract (must stay in sync between `Editor.kt` and `Display.kt`)
 
 | Key | Type | Meaning |
 | --- | --- | --- |
-| `NEON_TEXT` | String | Text to scroll |
+| `NEON_TEXT` | String | Text to scroll; line breaks are kept in vertical mode and become spaces in horizontal mode |
 | `FONT_SIZE` | Int | Text size in sp |
 | `FONT_COLOR` | Int | ARGB font color (also used for shadow/glow) |
 | `BG_COLOR` | Int | ARGB background |
@@ -81,10 +87,16 @@ Speed mapping in `DisplayActivity`: `duration = (20450 - speed * 10).coerceIn(10
 
 ```
 app/src/main/java/com/github/handewo/neon/
-  Editor.kt      Editor UI, control bindings, DB restore/save, Intent construction
-  Display.kt     Fullscreen scrolling activity, cutout/orientation/insets, animation
-  Status.kt      Room entity, DAO, database, and migrations
-  ui/theme/      Unused Jetpack Compose theme template files (do not assume Compose UI)
+  Editor.kt             Editor UI, control bindings, DB restore/save, Intent construction
+  EditorRestoreState.kt Which stored settings may still be applied, and when saving is allowed
+  Display.kt            Fullscreen scrolling activity, cutout/orientation/insets, animation
+  DisplayMath.kt        Scroll math: duration, viewport height, offsets
+  NeonApplication.kt    Application-scoped coroutine that DB saves run on
+  Status.kt             Room entity, DAO, database, and migrations
+  ui/theme/             Unused Jetpack Compose theme template files (do not assume Compose UI)
+
+app/src/test/java/com/github/handewo/neon/
+  DisplayMathTest.kt, EditorRestoreStateTest.kt   Host unit tests for logic kept free of Android dependencies
 
 app/src/main/res/
   layout/activity_editor.xml    Editor screen (ScrollView + RelativeLayout)
@@ -96,6 +108,7 @@ app/src/main/res/
   xml/                          Backup/data-extraction rules
 
 metadata/                       F-Droid listing (descriptions, screenshots, icon)
+.github/workflows/android.yml   CI: unit tests, lint, debug build
 gradle/libs.versions.toml       Version catalog
 ```
 
@@ -113,18 +126,19 @@ gradle/libs.versions.toml       Version catalog
 ### Recipe: adding a persisted display setting
 
 1. Add the field to `EditorStatus` in `Status.kt`.
-2. Bump `@Database(version = ...)`, add a `Migration(old, new)` using `ALTER TABLE editor_status ADD COLUMN ...`, and register it via `addMigrations(...)`.
-3. Add editor state, widget binding, restore logic, save logic, and UI in `Editor.kt` / `activity_editor.xml`.
+2. Bump `@Database(version = ...)`, add a `Migration(old, new)` using `ALTER TABLE editor_status ADD COLUMN ...` (booleans as `0`/`1`), and register it via `addMigrations(...)`.
+3. Add editor state, widget binding, restore logic, save logic, and UI in `Editor.kt` / `activity_editor.xml`: add the field to `EditorField`, report it from the widget listener with `restoreState.onEdited(...)`, add a `restore(EditorField.X) { ... }` block, and include it in `currentStatus()`.
 4. Add the Intent extra in `EditorActivity` and read it in `DisplayActivity`.
 5. Add strings to both locale files.
-6. Bump `versionCode`/`versionName` for releases.
+6. Bump `baseVersionCode`/`versionName` for releases.
 
 ## Known issues and pitfalls
 
 These are existing weaknesses; avoid making them worse and fix them when touching the relevant code:
 
-1. **Save is still best-effort.** State is written from `onPause` via `lifecycleScope`, which is good for normal backgrounding/rotation but can be cancelled if the activity is destroyed immediately. Consider an application-scoped coroutine or ViewModel/DataStore if durability becomes important.
-2. **Tests are placeholders.** `ExampleUnitTest` and `ExampleInstrumentedTest` only contain template assertions; there is no coverage of animation math, viewport sizing, migrations, or cutout handling.
+1. **Save is still best-effort.** State is written from `onPause` on `NeonApplication.applicationScope`, so it survives the activity being destroyed, but it can be lost if the process is killed before the write lands. The save and the restore that follows a recreate are not ordered against each other either; in theory a recreate within a few milliseconds of `onPause` could read the previous state. Consider DataStore or synchronous writes if durability becomes important.
+2. **Test coverage is thin.** `DisplayMathTest` and `EditorRestoreStateTest` cover the scroll math and the restore/save rules; that logic is kept free of Android dependencies so it stays testable on the host. `ExampleUnitTest` and `ExampleInstrumentedTest` are still templates, and nothing exercises the activity lifecycles, the migrations, cutout handling, or how line breaks render.
 3. **Compose dependencies are unused.** The Compose BOM/UI dependencies and `ui/theme` files are template leftovers; do not build new screens with them unless explicitly requested.
-4. **Hand-written migrations need verification.** When adding migrations, test upgrading from an older schema, keep SQL defaults compatible with Room's schema validation, and ensure booleans use `0`/`1` where needed for older SQLite versions.
+4. **Hand-written migrations need verification.** When adding migrations, test upgrading from an older schema, keep SQL defaults compatible with Room's schema validation, and write booleans as `0`/`1`: the SQLite on API 28 and 29 (3.22) has no boolean constants and would store `false` as the text `'false'`. No schema is exported (`room.schemaLocation` is not set), so `MigrationTestHelper` cannot be used until one is.
 5. **`ConstraintLayout` is not declared explicitly.** It is used in `activity_display.xml` but arrives transitively (via Material). If you refactor dependencies, add it explicitly to the version catalog/module.
+6. **Do not put `android:inputType` on `display_text`, and keep `setSingleLine(!verticalMode)` in `updateEditorMode()`.** `android:inputType="text"` makes a view single-line: line breaks are drawn as spaces (`SingleLineTransformationMethod`) and the keyboard offers no Enter key. This is why vertical mode could not show line breaks. The editor starts single-line from the XML and `updateEditorMode()` switches it; the display view has no input type at all.

@@ -1,8 +1,11 @@
-<b>A simple app which scroll text on full screen.</b>
+<b>A simple app that scrolls text on the full screen.</b>
 
 Features:
 <ul>
 <li>Ads free.</li>
 <li>No need any permission.</li>
-<li>Customize color of font and background.</li>
+<li>Customize color of font and background, and the scrolling speed.</li>
+<li>Adjust the glow of the text.</li>
+<li>Scroll horizontally or vertically, with multi-line text in vertical mode.</li>
+<li>Lock the screen orientation.</li>
 </ul>

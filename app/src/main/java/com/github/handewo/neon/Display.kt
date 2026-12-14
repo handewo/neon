@@ -33,6 +33,8 @@ class DisplayActivity : AppCompatActivity() {
     private var verticalMode = false
     private var maxLine = 3
     private var animationStarted = false
+    /** The infinite scroll animation. It never ends on its own, so the activity stops it. */
+    private var scrollAnimation: ObjectAnimator? = null
 
     @SuppressLint("SourceLockedOrientationActivity")
     private fun setOrientation(o: Int) {
@@ -63,6 +65,10 @@ class DisplayActivity : AppCompatActivity() {
         val orientation = intent.getIntExtra("ORIENTATION", 0)
         verticalMode = intent.getBooleanExtra("VERTICAL_MODE", false)
         maxLine = intent.getIntExtra("MAX_LINE", 3).coerceAtLeast(1)
+        if (!verticalMode) {
+            // One scrolling line cannot show line breaks.
+            neonText = neonText.replace('\n', ' ')
+        }
 
         setOrientation(orientation)
 
@@ -128,6 +134,26 @@ class DisplayActivity : AppCompatActivity() {
         contentRoot.doOnLayout { startScrolling() }
     }
 
+    override fun onStart() {
+        super.onStart()
+        scrollAnimation?.resume()
+    }
+
+    override fun onStop() {
+        // The animation is infinite. Without this it would keep ticking while the display
+        // is in the background.
+        scrollAnimation?.pause()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        // A running animator is held by the framework, which would keep this activity and
+        // its views alive for the life of the process.
+        scrollAnimation?.cancel()
+        scrollAnimation = null
+        super.onDestroy()
+    }
+
     private fun startScrolling() {
         if (animationStarted) return
 
@@ -185,6 +211,7 @@ class DisplayActivity : AppCompatActivity() {
         animation.repeatCount = ObjectAnimator.INFINITE
         animation.repeatMode = ObjectAnimator.RESTART
         animation.interpolator = LinearInterpolator()
+        scrollAnimation = animation
         animationStarted = true
 
         if (verticalMode) {
