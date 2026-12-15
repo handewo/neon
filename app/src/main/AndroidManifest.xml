@@ -28,6 +28,12 @@
             android:exported="false"
             android:theme="@style/Theme.Neon.Display"/>
 
+        <activity
+            android:name=".AboutActivity"
+            android:exported="false"
+            android:label="@string/about_title"
+            android:parentActivityName=".EditorActivity"/>
+
     </application>
 
 </manifest>

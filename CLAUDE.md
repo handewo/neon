@@ -8,7 +8,7 @@ Guidance for AI coding agents working in this repository.
 
 - Ad-free, no analytics, and **no Android permissions** (do not add any).
 - Single Gradle module: `:app`.
-- Two activities, plain XML views (AppCompat/Material Components). Compose is enabled in the build but **not used at runtime**.
+- Three activities, plain XML views (AppCompat/Material Components). Compose is enabled in the build but **not used at runtime**.
 - User settings are stored in a local Room database; the display state is passed to the display activity through Intent extras.
 - Supported locales: English (`values/`) and Simplified Chinese (`values-zh-rCN/`).
 
@@ -45,7 +45,8 @@ Notes:
    - Vertical mode: text is measured with `StaticLayout`; `maxLine` sets the height of the scrolling viewport (number of visible lines), and the full text scrolls through it via `translationY`. Line breaks are kept, and long lines wrap to the screen width.
    - `LinearInterpolator`, `INFINITE`/`RESTART`.
    - The animator is paused in `onStop`, resumed in `onStart` and cancelled in `onDestroy`. It never ends on its own, and the framework holds a running animator, so without the cancel every display screen would leak.
-4. `Status.kt` contains the Room `EditorStatus` entity, DAO, database, and migrations. There is only **one row, with `id = 1`**.
+4. The editor's overflow menu has **About**, which starts `AboutActivity` (`About.kt`): a static page showing the installed version (`versionName` and `versionCode`), the MIT license text, and links to GitHub, F-Droid and the issue tracker. Each link is handed to the browser with `ACTION_VIEW`; the app itself never opens a network connection.
+5. `Status.kt` contains the Room `EditorStatus` entity, DAO, database, and migrations. There is only **one row, with `id = 1`**.
 
 ### Persistence
 
@@ -87,6 +88,7 @@ Speed mapping in `DisplayActivity`: `duration = (20450 - speed * 10).coerceIn(10
 
 ```
 app/src/main/java/com/github/handewo/neon/
+  About.kt              About page: installed version, license text, links
   Editor.kt             Editor UI, control bindings, DB restore/save, Intent construction
   EditorRestoreState.kt Which stored settings may still be applied, and when saving is allowed
   Display.kt            Fullscreen scrolling activity, cutout/orientation/insets, animation
@@ -99,9 +101,11 @@ app/src/test/java/com/github/handewo/neon/
   DisplayMathTest.kt, EditorRestoreStateTest.kt   Host unit tests for logic kept free of Android dependencies
 
 app/src/main/res/
+  layout/activity_about.xml     About page (ScrollView); one two-line row per link
   layout/activity_editor.xml    Editor screen (ScrollView + RelativeLayout)
   layout/activity_display.xml   Fullscreen HorizontalScrollView + ConstraintLayout
-  values/strings.xml            English strings
+  menu/editor_menu.xml          Editor overflow menu (About)
+  values/strings.xml            English strings, plus everything marked translatable="false"
   values-zh-rCN/strings.xml     Simplified Chinese strings
   values/arrays.xml             Orientation dropdown options
   values/themes.xml, style.xml  App themes (Material3 DayNight / fullscreen display)
@@ -115,7 +119,7 @@ gradle/libs.versions.toml       Version catalog
 ## Conventions
 
 - Kotlin official style, 4-space indentation, no semicolons. XML resources use `snake_case` IDs.
-- All user-visible text must be a string resource and added to **both** `values/strings.xml` and `values-zh-rCN/strings.xml`.
+- All user-visible text must be a string resource and added to **both** `values/strings.xml` and `values-zh-rCN/strings.xml`. Text that must not be translated (URLs, the license text, brand names) is marked `translatable="false"` and exists only in `values/strings.xml`.
 - Use `dp` for layout dimensions in new code (some existing XML incorrectly uses `sp` for heights/margins).
 - Keep the existing pattern: `AppCompatActivity` + `setContentView(...)` + `findViewById`; use `lifecycleScope` for Room calls.
 - Use Material Components (`com.google.android.material.*`), not new Compose UI. `NeonTheme`/`Color.kt`/`Type.kt` are leftover templates.

@@ -18,4 +18,10 @@
     <string name="reverse_landscape">横屏（翻转）</string>
     <string name="vertical">上下滚动</string>
     <string name="maxline">最大行数</string>
+    <string name="about_title">关于</string>
+    <string name="about_version">版本 %1$s（%2$s）</string>
+    <string name="about_description">一个在全屏上滚动显示文字的简单应用，类似霓虹灯。无广告、可离线使用，而且不需要任何权限。</string>
+    <string name="about_source_label">源代码</string>
+    <string name="about_issues_label">反馈问题</string>
+    <string name="about_license_title">许可证</string>
 </resources>
