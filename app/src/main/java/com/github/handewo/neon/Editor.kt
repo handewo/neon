@@ -20,6 +20,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.github.dhaval2404.colorpicker.MaterialColorPickerDialog
 import com.github.dhaval2404.colorpicker.model.ColorShape
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.slider.Slider
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
@@ -239,7 +240,7 @@ class EditorActivity : AppCompatActivity() {
         editText?.addTextChangedListener(textChangeWatcher)
         fontSizeSeekBar = findViewById(R.id.font_size_seekbar)
         speedSeekBar = findViewById(R.id.speed_seekbar)
-        val displayButton = findViewById<Button>(R.id.display_button)
+        val displayButton = findViewById<FloatingActionButton>(R.id.display_button)
         val fontColorButton = findViewById<Button>(R.id.font_color_button)
         val bgColorButton = findViewById<Button>(R.id.background_color_button)
         cutoutSwitch = findViewById(R.id.cutout_switch)

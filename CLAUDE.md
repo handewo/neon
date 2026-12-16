@@ -39,7 +39,7 @@ Notes:
 ### Runtime flow
 
 1. `EditorActivity` (launcher, `Editor.kt`) shows the editor, loads the saved `EditorStatus`, and binds all controls. The text box itself is a live preview: while it is not being edited in, `TextScroller` scrolls its text with the current settings. Every control calls `updateScroller()` after it changes a setting.
-2. Pressing **Display** starts `DisplayActivity` with Intent extras (font size, colors, speed, shadow, orientation, cutout, vertical mode, max line), and keeps that configuration in the history (see Persistence).
+2. Pressing **Display** starts `DisplayActivity` with Intent extras (font size, colors, speed, shadow, orientation, cutout, vertical mode, max line), and keeps that configuration in the history (see Persistence). **Display** is a floating action button with a play icon, pinned to the bottom-right corner above the scrolling editor, so it is reached from anywhere on the page; its text exists only as the label screen readers say. It is tinted with `colorPrimary` and `colorOnPrimary`, like the filled button it replaced: Material 3 gives a floating button the pale `colorPrimaryContainer` by default, which the owner did not want.
 3. `DisplayActivity` (`Display.kt`) renders the text fullscreen and starts an infinite `ObjectAnimator`:
    - Horizontal mode: `translationX` from screen width to `-textWidth`. Line breaks cannot be shown on one line, so `onCreate` turns them into spaces.
    - Vertical mode: text is measured with `StaticLayout`; `maxLine` sets the height of the scrolling viewport (number of visible lines), and the full text scrolls through it via `translationY`. Line breaks are kept, and long lines wrap to the screen width.
@@ -48,7 +48,7 @@ Notes:
    - `TextScroller`, which makes the editor's text box scroll, moves its text by the same rules because it uses the same `DisplayMath`: same duration for a speed, same start and end. It is laid out separately from the display, so a change to the display's motion must be made there too.
 4. The editor's overflow menu has **About**, which starts `AboutActivity` (`About.kt`): a static page showing the installed version (`versionName` and `versionCode`), the MIT license text, and links to GitHub, F-Droid and the issue tracker. Each link is handed to the browser with `ACTION_VIEW`; the app itself never opens a network connection.
 5. `Status.kt` contains the Room `EditorStatus` entity, DAO, database, and migrations. There is only **one row, with `id = 1`**.
-6. Next to **Display** is **History**, a button that starts `HistoryActivity` (`HistoryActivity.kt`): every kept configuration, the newest first, each drawn in its own style at one font size (`HistoryStyle` in `History.kt`). Tapping an entry returns it to the editor, which puts it on every control through `loadStatus()` and saves it. Deleting an entry and clearing the history both ask first.
+6. At the end of the editor page is **History**, a button that starts `HistoryActivity` (`HistoryActivity.kt`): every kept configuration, the newest first, each drawn in its own style at one font size (`HistoryStyle` in `History.kt`). Tapping an entry returns it to the editor, which puts it on every control through `loadStatus()` and saves it. Deleting an entry and clearing the history both ask first.
 
 ### Persistence
 
@@ -129,8 +129,9 @@ app/src/main/res/
   layout/activity_history.xml   History screen: the list, or a line saying it is empty
   layout/history_item.xml       One history entry: its text in its own style, a caption, a delete button
   drawable/ic_delete.xml        Delete icon of a history entry
-  layout/activity_editor.xml    Editor screen (ScrollView + RelativeLayout); History and Display side by side
+  layout/activity_editor.xml    Editor screen: the scrolling page, with the floating Display button above it (a <merge> root)
   drawable/ic_history.xml       Icon of the History button
+  drawable/ic_play.xml          Icon of the Display button
   layout/activity_display.xml   Fullscreen HorizontalScrollView + ConstraintLayout
   menu/editor_menu.xml          Editor overflow menu (About)
   menu/history_menu.xml         History overflow menu (Clear history)

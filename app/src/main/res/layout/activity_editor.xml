@@ -1,17 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Can hold the focus, so that it can keep the cursor out of the text box at launch
-     (EditorActivity gives it the focus): the box then starts out as the scrolling preview. -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/editor_scroll"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:focusableInTouchMode="true">
+<!-- The editor scrolls underneath; Display floats above it at the bottom-right. Both go straight
+     into the window's content view, which is a FrameLayout itself, so there is no wrapper here. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- Can hold the focus, so that it can keep the cursor out of the text box at launch
+         (EditorActivity gives it the focus): the box then starts out as the scrolling preview. -->
+    <ScrollView
+        android:id="@+id/editor_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:focusableInTouchMode="true">
 
     <RelativeLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:paddingBottom="88dp">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/editor_text"
@@ -276,34 +280,33 @@
                 android:layout_marginEnd="10dp"
                 android:layout_gravity="end"/>
         </LinearLayout>
-        <!-- The two things to do with a configuration, side by side: put it on display, and
-             go back to one that was on display before. Display is the main action, so it is
-             filled and History outlined; that is deliberately not a platform button bar. -->
-        <LinearLayout
-            android:id="@+id/action_buttons"
+        <!-- What went on display before comes back from here. -->
+        <Button
+            android:id="@+id/history_button"
+            style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_below="@id/linear_vertical_wrapper"
             android:layout_centerHorizontal="true"
-            android:orientation="horizontal"
-            tools:ignore="ButtonStyle">
-
-            <Button
-                android:id="@+id/history_button"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="12dp"
-                android:text="@string/history_title"
-                app:icon="@drawable/ic_history"
-                app:iconGravity="textStart" />
-
-            <Button
-                android:id="@+id/display_button"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/display_button_name" />
-        </LinearLayout>
+            android:text="@string/history_title"
+            app:icon="@drawable/ic_history"
+            app:iconGravity="textStart" />
 
     </RelativeLayout>
-</ScrollView>
+    </ScrollView>
+
+    <!-- Floats over the scrolling editor, so that it is reached from anywhere on the page. The
+         content's bottom padding clears it at the end of the page. The text is only read out.
+         In the theme's primary colour, like the filled button it replaces: Material 3 gives a
+         floating button the pale primary-container colour by default. -->
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/display_button"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="16dp"
+        android:contentDescription="@string/display_button_name"
+        app:backgroundTint="?attr/colorPrimary"
+        app:srcCompat="@drawable/ic_play"
+        app:tint="?attr/colorOnPrimary" />
+</merge>
