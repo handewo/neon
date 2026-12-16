@@ -38,13 +38,14 @@ Notes:
 
 ### Runtime flow
 
-1. `EditorActivity` (launcher, `Editor.kt`) shows the editor/preview, loads the saved `EditorStatus`, and binds all controls.
+1. `EditorActivity` (launcher, `Editor.kt`) shows the editor, loads the saved `EditorStatus`, and binds all controls. The text box itself is a live preview: while it is not being edited in, `TextScroller` scrolls its text with the current settings. Every control calls `updateScroller()` after it changes a setting.
 2. Pressing **Display** starts `DisplayActivity` with Intent extras (font size, colors, speed, shadow, orientation, cutout, vertical mode, max line).
 3. `DisplayActivity` (`Display.kt`) renders the text fullscreen and starts an infinite `ObjectAnimator`:
    - Horizontal mode: `translationX` from screen width to `-textWidth`. Line breaks cannot be shown on one line, so `onCreate` turns them into spaces.
    - Vertical mode: text is measured with `StaticLayout`; `maxLine` sets the height of the scrolling viewport (number of visible lines), and the full text scrolls through it via `translationY`. Line breaks are kept, and long lines wrap to the screen width.
    - `LinearInterpolator`, `INFINITE`/`RESTART`.
    - The animator is paused in `onStop`, resumed in `onStart` and cancelled in `onDestroy`. It never ends on its own, and the framework holds a running animator, so without the cancel every display screen would leak.
+   - `TextScroller`, which makes the editor's text box scroll, moves its text by the same rules because it uses the same `DisplayMath`: same duration for a speed, same start and end. It is laid out separately from the display, so a change to the display's motion must be made there too.
 4. The editor's overflow menu has **About**, which starts `AboutActivity` (`About.kt`): a static page showing the installed version (`versionName` and `versionCode`), the MIT license text, and links to GitHub, F-Droid and the issue tracker. Each link is handed to the browser with `ACTION_VIEW`; the app itself never opens a network connection.
 5. `Status.kt` contains the Room `EditorStatus` entity, DAO, database, and migrations. There is only **one row, with `id = 1`**.
 
@@ -76,6 +77,17 @@ Notes:
 
 Speed mapping in `DisplayActivity`: `duration = (20450 - speed * 10).coerceIn(100, 60000)` ms. This is intentionally inverted (larger slider value = shorter duration = faster scroll).
 
+### Live preview in the editor
+
+The editor's text box doubles as the preview; there is no second view for it. `TextScroller.kt` owns this.
+
+- The box scrolls whenever it does not have focus, and is an ordinary editor whenever it does (`scroller.active = !hasFocus` in its focus listener).
+- The `ScrollView` (`editor_scroll`) is given the focus in `onCreate`, so the box starts out as the preview instead of with the cursor in it. This has to be done in code: a `ScrollView` sets "content first" for focus in its own constructor, which overrides `descendantFocusability` from XML.
+- Touching a slider or switch, or tapping a colour button, calls `releaseTextFocus()`: the keyboard closes and the preview starts. Without that, typing first and then dragging a slider would leave the box in editing mode.
+- `TextScroller` decides how many lines the box shows and whether it ellipsizes. `EditorActivity` only switches single-line mode, and must call `textScroller.refresh()` afterwards: `setSingleLine()` replaces the height limit, because a `TextView` keeps only one limit, either lines or pixels.
+- Never change a view's layout limits from inside a layout pass (for example in an `OnLayoutChangeListener`). It does not reliably cause another pass, so the wrong size stays on screen.
+- A `TextView` scrolls its own content the usual way: scroll `-w` puts the text entirely before the view, `+t` entirely past it.
+
 ### Fullscreen / cutout / orientation
 
 - `DisplayActivity` hides system bars via `WindowInsetsControllerCompat` and uses immersive behavior.
@@ -94,6 +106,7 @@ app/src/main/java/com/github/handewo/neon/
   Display.kt            Fullscreen scrolling activity, cutout/orientation/insets, animation
   DisplayMath.kt        Scroll math: duration, viewport height, offsets
   NeonApplication.kt    Application-scoped coroutine that DB saves run on
+  TextScroller.kt      Makes the editor's text box scroll its own text, by the same rules as the display
   Status.kt             Room entity, DAO, database, and migrations
   ui/theme/             Unused Jetpack Compose theme template files (do not assume Compose UI)
 
@@ -131,7 +144,7 @@ gradle/libs.versions.toml       Version catalog
 
 1. Add the field to `EditorStatus` in `Status.kt`.
 2. Bump `@Database(version = ...)`, add a `Migration(old, new)` using `ALTER TABLE editor_status ADD COLUMN ...` (booleans as `0`/`1`), and register it via `addMigrations(...)`.
-3. Add editor state, widget binding, restore logic, save logic, and UI in `Editor.kt` / `activity_editor.xml`: add the field to `EditorField`, report it from the widget listener with `restoreState.onEdited(...)`, add a `restore(EditorField.X) { ... }` block, and include it in `currentStatus()`.
+3. Add editor state, widget binding, restore logic, save logic, and UI in `Editor.kt` / `activity_editor.xml`: add the field to `EditorField`, report it from the widget listener with `restoreState.onEdited(...)`, add a `restore(EditorField.X) { ... }` block, include it in `currentStatus()`, and call `updateScroller()` at the end of the control's listener so the live preview follows.
 4. Add the Intent extra in `EditorActivity` and read it in `DisplayActivity`.
 5. Add strings to both locale files.
 6. Bump `baseVersionCode`/`versionName` for releases.
@@ -141,7 +154,7 @@ gradle/libs.versions.toml       Version catalog
 These are existing weaknesses; avoid making them worse and fix them when touching the relevant code:
 
 1. **Save is still best-effort.** State is written from `onPause` on `NeonApplication.applicationScope`, so it survives the activity being destroyed, but it can be lost if the process is killed before the write lands. The save and the restore that follows a recreate are not ordered against each other either; in theory a recreate within a few milliseconds of `onPause` could read the previous state. Consider DataStore or synchronous writes if durability becomes important.
-2. **Test coverage is thin.** `DisplayMathTest` and `EditorRestoreStateTest` cover the scroll math and the restore/save rules; that logic is kept free of Android dependencies so it stays testable on the host. `ExampleUnitTest` and `ExampleInstrumentedTest` are still templates, and nothing exercises the activity lifecycles, the migrations, cutout handling, or how line breaks render.
+2. **Test coverage is thin.** `DisplayMathTest` and `EditorRestoreStateTest` cover the scroll math and the restore/save rules; that logic is kept free of Android dependencies so it stays testable on the host. `ExampleUnitTest` and `ExampleInstrumentedTest` are still templates, and nothing exercises the activity lifecycles, the migrations, cutout handling, how line breaks render, or the text box's live scrolling.
 3. **Compose dependencies are unused.** The Compose BOM/UI dependencies and `ui/theme` files are template leftovers; do not build new screens with them unless explicitly requested.
 4. **Hand-written migrations need verification.** When adding migrations, test upgrading from an older schema, keep SQL defaults compatible with Room's schema validation, and write booleans as `0`/`1`: the SQLite on API 28 and 29 (3.22) has no boolean constants and would store `false` as the text `'false'`. No schema is exported (`room.schemaLocation` is not set), so `MigrationTestHelper` cannot be used until one is.
 5. **`ConstraintLayout` is not declared explicitly.** It is used in `activity_display.xml` but arrives transitively (via Material). If you refactor dependencies, add it explicitly to the version catalog/module.

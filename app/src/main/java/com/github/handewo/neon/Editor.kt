@@ -1,17 +1,21 @@
 package com.github.handewo.neon
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
 import android.text.Editable
-import android.text.TextUtils
 import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.Menu
 import android.view.MenuItem
+import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.github.dhaval2404.colorpicker.MaterialColorPickerDialog
 import com.github.dhaval2404.colorpicker.model.ColorShape
@@ -45,6 +49,7 @@ class EditorActivity : AppCompatActivity() {
 
     private var fontSize = 60 // Initial font size
     private var editText: TextInputEditText? = null
+    private var textScroller: TextScroller? = null
     private var fontColor = 0xFF000000.toInt()
     private var bgColor = 0xFFFFFFFF.toInt()
     private var speed: Long = 200
@@ -69,19 +74,38 @@ class EditorActivity : AppCompatActivity() {
         editText?.setBackgroundColor(bgColor)
     }
 
-    private fun updateEditorLine() {
-        editText?.maxLines = if (verticalMode) maxLine else 1
-    }
-
     private fun updateEditorMode(maxLineLayout: LinearLayout) {
         // Single-line mode draws line breaks as spaces and gives the keyboard no Enter
-        // key, so vertical mode has to leave it.
+        // key, so vertical mode has to leave it. It also decides how many lines the box may
+        // have, so the text scroller, which owns that, has to lay the text out again.
         editText?.setSingleLine(!verticalMode)
-        editText?.ellipsize =
-            if (verticalMode) TextUtils.TruncateAt.START else TextUtils.TruncateAt.END
         editText?.setHorizontallyScrolling(!verticalMode)
         maxLineLayout.visibility = if (verticalMode) View.VISIBLE else View.GONE
-        updateEditorLine()
+        textScroller?.refresh()
+    }
+
+    /** Keeps the scrolling of the text box in step with the settings. */
+    private fun updateScroller() {
+        val scroller = textScroller ?: return
+        scroller.speed = speed
+        scroller.vertical = verticalMode
+        scroller.maxLines = maxLine
+    }
+
+    /** Leaves the text box: the keyboard goes away, and the box shows the scrolling instead. */
+    private fun releaseTextFocus() {
+        val editor = editText ?: return
+        if (editor.hasFocus()) editor.clearFocus()
+        WindowCompat.getInsetsController(window, editor)?.hide(WindowInsetsCompat.Type.ime())
+    }
+
+    /** Makes a control leave the text box as soon as it is touched. */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun leaveTextBoxOnTouch(control: View) {
+        control.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) releaseTextFocus()
+            false
+        }
     }
 
     /** The editor's current state, as it is stored. */
@@ -113,6 +137,9 @@ class EditorActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_editor)
 
+        // Keep the cursor out of the text box until it is tapped, so that the box starts out
+        // as the live preview. A ScrollView offers focus to its content first, hence this.
+        findViewById<View>(R.id.editor_scroll).requestFocus()
 
         editText = findViewById<TextInputEditText>(R.id.editor_text)
         editText?.addTextChangedListener(textChangeWatcher)
@@ -128,6 +155,16 @@ class EditorActivity : AppCompatActivity() {
         val maxLineLinear = findViewById<LinearLayout>(R.id.scrolling_maxline)
         val orientationMenu = findViewById<MaterialAutoCompleteTextView>(R.id.orientation_view)
         editorStatusDao = AppDatabase.getDatabase(applicationContext).editorStatusDao()
+        // Out of the text box, its text is a live preview of the scrolling; inside it, the
+        // box is an ordinary editor.
+        editText?.let { editor ->
+            val scroller = TextScroller(editor)
+            textScroller = scroller
+            editor.onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
+                scroller.active = !hasFocus
+            }
+            scroller.active = !editor.hasFocus()
+        }
         // Restore editor status. The restore is never cancelled: it skips only the
         // settings the user has already changed on this instance (see EditorRestoreState).
         lifecycleScope.launch {
@@ -189,6 +226,7 @@ class EditorActivity : AppCompatActivity() {
                 editorStatusDao.save(currentStatus())
             }
             restoreState.markLoaded()
+            updateScroller()
         }
         val colors = arrayListOf(
             "#ffffff", "#f6e58d", "#FFE7BA", "#ff7979", "#badc58", "#dff9fb",
@@ -198,6 +236,7 @@ class EditorActivity : AppCompatActivity() {
             "#000000"
         )
         fontColorButton.setOnClickListener {
+            releaseTextFocus()
             MaterialColorPickerDialog.Builder(this)
                 .setTitle(getString(R.string.font_color))
                 .setColorShape(ColorShape.SQAURE)
@@ -208,11 +247,13 @@ class EditorActivity : AppCompatActivity() {
                     restoreState.onEdited(EditorField.FONT_COLOR)
                     fontColor = color
                     updateEditorFontColor()
+                    updateScroller()
                 }
                 .show()
         }
 
         bgColorButton.setOnClickListener {
+            releaseTextFocus()
             MaterialColorPickerDialog.Builder(this)
                 .setTitle(getString(R.string.background_color))
                 .setColorShape(ColorShape.SQAURE)
@@ -223,6 +264,7 @@ class EditorActivity : AppCompatActivity() {
                     restoreState.onEdited(EditorField.BG_COLOR)
                     bgColor = color
                     updateEditorBgColor()
+                    updateScroller()
                 }
                 .show()
         }
@@ -252,6 +294,7 @@ class EditorActivity : AppCompatActivity() {
             restoreState.onEdited(EditorField.VERTICAL_MODE)
             verticalMode = isChecked
             updateEditorMode(maxLineLinear)
+            updateScroller()
         }
 
         fontSizeSeekBar.addOnChangeListener { _, value, fromUser ->
@@ -259,6 +302,7 @@ class EditorActivity : AppCompatActivity() {
                 restoreState.onEdited(EditorField.FONT_SIZE)
                 fontSize = value.toInt()
                 editText?.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat())
+                updateScroller()
             }
         }
         fontSizeSeekBar.setLabelFormatter { value: Float ->
@@ -271,6 +315,7 @@ class EditorActivity : AppCompatActivity() {
             if (fromUser) {
                 restoreState.onEdited(EditorField.SPEED)
                 speed = value.toLong()
+                updateScroller()
             }
         }
         speedSeekBar.setLabelFormatter { value: Float ->
@@ -283,19 +328,15 @@ class EditorActivity : AppCompatActivity() {
             if (fromUser) {
                 restoreState.onEdited(EditorField.SHADOW)
                 shadow = value
-                editText?.setShadowLayer(
-                    shadow,
-                    0f,
-                    0f,
-                    fontColor
-                )
+                updateEditorFontColor()
+                updateScroller()
             }
         }
         maxlineSeekBar.addOnChangeListener { _, value, fromUser ->
             if (fromUser) {
                 restoreState.onEdited(EditorField.MAX_LINE)
                 maxLine = value.toInt()
-                updateEditorLine()
+                updateScroller()
             }
         }
         maxlineSeekBar.setLabelFormatter { value: Float ->
@@ -308,6 +349,10 @@ class EditorActivity : AppCompatActivity() {
             restoreState.onEdited(EditorField.ORIENTATION)
             orientation = position
         }
+
+        // Changing a setting shows the scrolling, so each of these starts by leaving the box.
+        listOf(fontSizeSeekBar, speedSeekBar, shadowSeekBar, maxlineSeekBar, cutoutSwitch, verticalSwitch)
+            .forEach { leaveTextBoxOnTouch(it) }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -321,6 +366,22 @@ class EditorActivity : AppCompatActivity() {
             return true
         }
         return super.onOptionsItemSelected(item)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        textScroller?.resume()
+    }
+
+    override fun onStop() {
+        // The pass repeats forever. There is no point in animating an invisible editor.
+        textScroller?.pause()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        textScroller?.close()
+        super.onDestroy()
     }
 
     override fun onPause() {

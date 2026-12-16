@@ -7,5 +7,6 @@ Features:
 <li>Customize color of font and background, and the scrolling speed.</li>
 <li>Adjust the glow of the text.</li>
 <li>Scroll horizontally or vertically, with multi-line text in vertical mode.</li>
+<li>See the text scroll live while you adjust the settings.</li>
 <li>Lock the screen orientation.</li>
 </ul>

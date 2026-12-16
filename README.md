@@ -15,6 +15,7 @@ Or download the latest APK from the [Releases Section](https://github.com/handew
 * Customize color of font,background and scrolling speed.
 * Adjust the glow of the text.
 * Scroll horizontally or vertically, with up to 30 visible lines and your own line breaks.
+* Watch the text box scroll live while you change the settings.
 * Lock the screen orientation.
 * Draw into the display cutout (notch) area.
 
