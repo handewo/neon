@@ -1,0 +1,73 @@
+package com.github.handewo.neon
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HistoryEntryTest {
+
+    private val entry = HistoryEntry(
+        id = 7,
+        text = "Hello",
+        fontSize = 60,
+        fontColor = 1,
+        speed = 200L,
+        bgColor = 2,
+        cutout = true,
+        shadow = 30f,
+        orientation = 1,
+        verticalMode = false,
+        maxLine = 3,
+        shownAt = 1_000L
+    )
+
+    @Test
+    fun anEntryShowsTheSameAsAnExactCopy() {
+        assertTrue(entry.showsTheSameAs(entry.copy()))
+
+        // When it was shown, and with what id, makes no difference.
+        assertTrue(entry.showsTheSameAs(entry.copy(id = 99, shownAt = 5_000L)))
+    }
+
+    @Test
+    fun anyOtherTextOrStyleIsNotTheSame() {
+        val others = listOf(
+            entry.copy(text = "Other"),
+            entry.copy(fontSize = 61),
+            entry.copy(fontColor = 9),
+            entry.copy(speed = 201L),
+            entry.copy(bgColor = 9),
+            entry.copy(cutout = false),
+            entry.copy(shadow = 31f),
+            entry.copy(orientation = 2),
+            entry.copy(verticalMode = true),
+            entry.copy(maxLine = 4)
+        )
+        // One different value per setting the editor has.
+        assertEquals(10, others.size)
+        others.forEach { other ->
+            assertFalse("differing in ${other}", entry.showsTheSameAs(other))
+            assertFalse(other.showsTheSameAs(entry))
+        }
+    }
+
+    @Test
+    fun anEntryAndTheEditorStatusCarryTheSameConfiguration() {
+        val status = entry.toStatus()
+
+        // The editor keeps one row, and it is the one with id 1.
+        assertEquals(1, status.id)
+        assertEquals(entry.text, status.text)
+        assertEquals(entry.fontSize, status.fontSize)
+        assertEquals(entry.fontColor, status.fontColor)
+        assertEquals(entry.speed, status.speed)
+        assertEquals(entry.bgColor, status.bgColor)
+        assertEquals(entry.cutout, status.cutout)
+        assertEquals(entry.shadow, status.shadow, 0f)
+        assertEquals(entry.orientation, status.orientation)
+        assertEquals(entry.verticalMode, status.verticalMode)
+        assertEquals(entry.maxLine, status.maxLine)
+        assertTrue(entry.showsTheSameAs(status.toHistoryEntry()))
+    }
+}

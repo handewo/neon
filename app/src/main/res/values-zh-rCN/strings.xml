@@ -24,4 +24,17 @@
     <string name="about_source_label">源代码</string>
     <string name="about_issues_label">反馈问题</string>
     <string name="about_license_title">许可证</string>
+    <string name="history_title">历史记录</string>
+    <string name="history_empty">暂无记录。展示过的文字和样式会保存在这里。</string>
+    <string name="history_delete">删除这条记录</string>
+    <string name="history_delete_title">删除这条记录？</string>
+    <string name="history_delete_confirm">删除</string>
+    <string name="history_clear">清空历史记录</string>
+    <string name="history_clear_title">清空全部历史记录？</string>
+    <string name="history_clear_confirm">清空</string>
+    <string name="history_caption">字号 %1$d · 速度 %2$d</string>
+    <string name="history_caption_cutout">挖孔</string>
+    <plurals name="history_caption_vertical">
+        <item quantity="other">纵向 · %1$d 行</item>
+    </plurals>
 </resources>

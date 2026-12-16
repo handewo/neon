@@ -15,6 +15,7 @@ import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.github.dhaval2404.colorpicker.MaterialColorPickerDialog
@@ -50,6 +51,21 @@ class EditorActivity : AppCompatActivity() {
     private var fontSize = 60 // Initial font size
     private var editText: TextInputEditText? = null
     private var textScroller: TextScroller? = null
+    private lateinit var fontSizeSeekBar: Slider
+    private lateinit var speedSeekBar: Slider
+    private lateinit var shadowSeekBar: Slider
+    private lateinit var maxlineSeekBar: Slider
+    private lateinit var cutoutSwitch: SwitchMaterial
+    private lateinit var verticalSwitch: SwitchMaterial
+    private lateinit var orientationMenu: MaterialAutoCompleteTextView
+    private lateinit var maxLineLinear: LinearLayout
+    private lateinit var historyStore: HistoryStore
+
+    /** Opens the history; an entry picked there is put on the controls. */
+    private val openHistory = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val status = result.data?.getStatus()
+        if (result.resultCode == RESULT_OK && status != null) loadStatus(status)
+    }
     private var fontColor = 0xFF000000.toInt()
     private var bgColor = 0xFFFFFFFF.toInt()
     private var speed: Long = 200
@@ -108,6 +124,84 @@ class EditorActivity : AppCompatActivity() {
         }
     }
 
+    /** Puts one setting on its control, as the stored settings and the history both do. */
+    private fun showText(value: String) {
+        editText?.setText(value)
+    }
+
+    private fun showFontSize(value: Float) {
+        fontSize = value.toInt()
+        editText?.setTextSize(TypedValue.COMPLEX_UNIT_SP, value)
+        fontSizeSeekBar.value = value
+    }
+
+    private fun showSpeed(value: Long) {
+        speed = value
+        speedSeekBar.value = value.toFloat()
+    }
+
+    private fun showShadow(value: Float) {
+        shadow = value
+        shadowSeekBar.value = value
+    }
+
+    private fun showMaxLine(value: Int) {
+        maxLine = value
+        maxlineSeekBar.value = value.toFloat()
+    }
+
+    private fun showOrientation(value: Int) {
+        val labels = resources.getStringArray(R.array.orientation_options)
+        orientation = value.coerceIn(0, labels.lastIndex)
+        orientationMenu.setText(labels[orientation], false)
+    }
+
+    private fun showCutout(value: Boolean) {
+        cutout = value
+        cutoutSwitch.isChecked = value
+    }
+
+    private fun showVerticalMode(value: Boolean) {
+        verticalMode = value
+        verticalSwitch.isChecked = value
+    }
+
+    /** A stored value is limited to what its slider can show. */
+    private fun withinSlider(value: Int, slider: Slider): Float =
+        value.toFloat().coerceIn(slider.valueFrom, slider.valueTo)
+
+    private fun withinSlider(value: Long, slider: Slider): Float =
+        value.toFloat().coerceIn(slider.valueFrom, slider.valueTo)
+
+    private fun withinSlider(value: Float, slider: Slider): Float =
+        value.coerceIn(slider.valueFrom, slider.valueTo)
+
+    /**
+     * Puts a configuration on every control, as if the user had chosen it: this is what
+     * picking an entry in the history does.
+     */
+    private fun loadStatus(status: EditorStatus) {
+        // A configuration asked for outranks anything a restore still in flight might apply.
+        EditorField.values().forEach(restoreState::onEdited)
+        restoreState.withStoredValues {
+            showText(status.text)
+            showFontSize(withinSlider(status.fontSize, fontSizeSeekBar))
+            showSpeed(withinSlider(status.speed, speedSeekBar).toLong())
+            showShadow(withinSlider(status.shadow, shadowSeekBar))
+            showMaxLine(withinSlider(status.maxLine, maxlineSeekBar).toInt())
+            showOrientation(status.orientation)
+            showCutout(status.cutout)
+            showVerticalMode(status.verticalMode)
+            fontColor = status.fontColor
+            bgColor = status.bgColor
+        }
+        updateEditorFontColor()
+        updateEditorBgColor()
+        updateEditorMode(maxLineLinear)
+        updateScroller()
+        saveEditorStatus()
+    }
+
     /** The editor's current state, as it is stored. */
     private fun currentStatus() = EditorStatus(
         id = 1,
@@ -143,18 +237,20 @@ class EditorActivity : AppCompatActivity() {
 
         editText = findViewById<TextInputEditText>(R.id.editor_text)
         editText?.addTextChangedListener(textChangeWatcher)
-        val fontSizeSeekBar = findViewById<Slider>(R.id.font_size_seekbar)
-        val speedSeekBar = findViewById<Slider>(R.id.speed_seekbar)
+        fontSizeSeekBar = findViewById(R.id.font_size_seekbar)
+        speedSeekBar = findViewById(R.id.speed_seekbar)
         val displayButton = findViewById<Button>(R.id.display_button)
         val fontColorButton = findViewById<Button>(R.id.font_color_button)
         val bgColorButton = findViewById<Button>(R.id.background_color_button)
-        val cutoutSwitch = findViewById<SwitchMaterial>(R.id.cutout_switch)
-        val verticalSwitch = findViewById<SwitchMaterial>(R.id.vertical_switch)
-        val shadowSeekBar = findViewById<Slider>(R.id.shadow_seekbar)
-        val maxlineSeekBar = findViewById<Slider>(R.id.maxline_seekbar)
-        val maxLineLinear = findViewById<LinearLayout>(R.id.scrolling_maxline)
-        val orientationMenu = findViewById<MaterialAutoCompleteTextView>(R.id.orientation_view)
-        editorStatusDao = AppDatabase.getDatabase(applicationContext).editorStatusDao()
+        cutoutSwitch = findViewById(R.id.cutout_switch)
+        verticalSwitch = findViewById(R.id.vertical_switch)
+        shadowSeekBar = findViewById(R.id.shadow_seekbar)
+        maxlineSeekBar = findViewById(R.id.maxline_seekbar)
+        maxLineLinear = findViewById(R.id.scrolling_maxline)
+        orientationMenu = findViewById(R.id.orientation_view)
+        val database = AppDatabase.getDatabase(applicationContext)
+        editorStatusDao = database.editorStatusDao()
+        historyStore = HistoryStore(database.historyDao())
         // Out of the text box, its text is a live preview of the scrolling; inside it, the
         // box is an ordinary editor.
         editText?.let { editor ->
@@ -169,50 +265,22 @@ class EditorActivity : AppCompatActivity() {
         // settings the user has already changed on this instance (see EditorRestoreState).
         lifecycleScope.launch {
             val lastStatus = editorStatusDao.getLastStatus()
-            val orientationArray = resources.getStringArray(R.array.orientation_options)
             if (lastStatus != null) {
-                val restoredFontSize = lastStatus.fontSize.toFloat()
-                    .coerceIn(fontSizeSeekBar.valueFrom, fontSizeSeekBar.valueTo)
-                val restoredSpeed = lastStatus.speed.toFloat()
-                    .coerceIn(speedSeekBar.valueFrom, speedSeekBar.valueTo)
-                val restoredShadow = lastStatus.shadow
-                    .coerceIn(shadowSeekBar.valueFrom, shadowSeekBar.valueTo)
-                val restoredMaxLine = lastStatus.maxLine.toFloat()
-                    .coerceIn(maxlineSeekBar.valueFrom, maxlineSeekBar.valueTo).toInt()
-                val restoredOrientation =
-                    lastStatus.orientation.coerceIn(0, orientationArray.lastIndex)
-
                 restoreState.withStoredValues {
-                    restore(EditorField.TEXT) { editText?.setText(lastStatus.text) }
+                    restore(EditorField.TEXT) { showText(lastStatus.text) }
                     restore(EditorField.FONT_SIZE) {
-                        fontSize = restoredFontSize.toInt()
-                        editText?.setTextSize(TypedValue.COMPLEX_UNIT_SP, restoredFontSize)
-                        fontSizeSeekBar.value = restoredFontSize
+                        showFontSize(withinSlider(lastStatus.fontSize, fontSizeSeekBar))
                     }
                     restore(EditorField.SPEED) {
-                        speed = restoredSpeed.toLong()
-                        speedSeekBar.value = restoredSpeed
+                        showSpeed(withinSlider(lastStatus.speed, speedSeekBar).toLong())
                     }
-                    restore(EditorField.SHADOW) {
-                        shadow = restoredShadow
-                        shadowSeekBar.value = restoredShadow
-                    }
+                    restore(EditorField.SHADOW) { showShadow(withinSlider(lastStatus.shadow, shadowSeekBar)) }
                     restore(EditorField.MAX_LINE) {
-                        maxLine = restoredMaxLine
-                        maxlineSeekBar.value = restoredMaxLine.toFloat()
+                        showMaxLine(withinSlider(lastStatus.maxLine, maxlineSeekBar).toInt())
                     }
-                    restore(EditorField.ORIENTATION) {
-                        orientation = restoredOrientation
-                        orientationMenu.setText(orientationArray[restoredOrientation], false)
-                    }
-                    restore(EditorField.CUTOUT) {
-                        cutout = lastStatus.cutout
-                        cutoutSwitch.isChecked = lastStatus.cutout
-                    }
-                    restore(EditorField.VERTICAL_MODE) {
-                        verticalMode = lastStatus.verticalMode
-                        verticalSwitch.isChecked = lastStatus.verticalMode
-                    }
+                    restore(EditorField.ORIENTATION) { showOrientation(lastStatus.orientation) }
+                    restore(EditorField.CUTOUT) { showCutout(lastStatus.cutout) }
+                    restore(EditorField.VERTICAL_MODE) { showVerticalMode(lastStatus.verticalMode) }
                     restore(EditorField.FONT_COLOR) { fontColor = lastStatus.fontColor }
                     restore(EditorField.BG_COLOR) { bgColor = lastStatus.bgColor }
                 }
@@ -220,7 +288,7 @@ class EditorActivity : AppCompatActivity() {
                 updateEditorBgColor()
                 updateEditorMode(maxLineLinear)
             } else {
-                orientationMenu.setText(orientationArray[0], false)
+                showOrientation(0)
                 // First launch: create the row that later saves replace. It runs before the
                 // editor is allowed to save, so it can never land on top of a save.
                 editorStatusDao.save(currentStatus())
@@ -270,19 +338,18 @@ class EditorActivity : AppCompatActivity() {
         }
 
         displayButton.setOnClickListener {
-            val textToDisplay = editText?.text.toString()
-            val intent = Intent(this, DisplayActivity::class.java)
-            intent.putExtra("NEON_TEXT", textToDisplay)
-            intent.putExtra("FONT_SIZE", fontSize)
-            intent.putExtra("FONT_COLOR", fontColor)
-            intent.putExtra("BG_COLOR", bgColor)
-            intent.putExtra("SPEED", speed)
-            intent.putExtra("CUTOUT", cutout)
-            intent.putExtra("SHADOW", shadow)
-            intent.putExtra("ORIENTATION", orientation)
-            intent.putExtra("VERTICAL_MODE", verticalMode)
-            intent.putExtra("MAX_LINE", maxLine)
-            startActivity(intent)
+            val status = currentStatus()
+            // What goes on display is kept in the history, unless the newest entry already
+            // shows the same. There is nothing to keep about an empty text.
+            if (status.text.isNotBlank()) {
+                applicationScope.launch { historyStore.add(status) }
+            }
+            startActivity(Intent(this, DisplayActivity::class.java).apply { putStatus(status) })
+        }
+
+        // Next to Display: what went on display before comes back from here.
+        findViewById<Button>(R.id.history_button).setOnClickListener {
+            openHistory.launch(Intent(this, HistoryActivity::class.java))
         }
 
         cutoutSwitch.setOnCheckedChangeListener { _, isChecked ->

@@ -3,6 +3,7 @@
      (EditorActivity gives it the focus): the box then starts out as the scrolling preview. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/editor_scroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -275,13 +276,34 @@
                 android:layout_marginEnd="10dp"
                 android:layout_gravity="end"/>
         </LinearLayout>
-        <Button
-            android:id="@+id/display_button"
+        <!-- The two things to do with a configuration, side by side: put it on display, and
+             go back to one that was on display before. Display is the main action, so it is
+             filled and History outlined; that is deliberately not a platform button bar. -->
+        <LinearLayout
+            android:id="@+id/action_buttons"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_below="@id/linear_vertical_wrapper"
             android:layout_centerHorizontal="true"
-            android:text="@string/display_button_name" />
+            android:orientation="horizontal"
+            tools:ignore="ButtonStyle">
+
+            <Button
+                android:id="@+id/history_button"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="12dp"
+                android:text="@string/history_title"
+                app:icon="@drawable/ic_history"
+                app:iconGravity="textStart" />
+
+            <Button
+                android:id="@+id/display_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/display_button_name" />
+        </LinearLayout>
 
     </RelativeLayout>
 </ScrollView>

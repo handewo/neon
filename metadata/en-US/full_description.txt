@@ -8,5 +8,6 @@ Features:
 <li>Adjust the glow of the text.</li>
 <li>Scroll horizontally or vertically, with multi-line text in vertical mode.</li>
 <li>See the text scroll live while you adjust the settings.</li>
+<li>Keep a history of the last 100 texts you put on display, with their style, and bring any of them back.</li>
 <li>Lock the screen orientation.</li>
 </ul>

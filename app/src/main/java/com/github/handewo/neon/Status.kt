@@ -3,6 +3,7 @@ package com.github.handewo.neon
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import android.content.Context
+import android.content.Intent
 import androidx.room.Database
 import androidx.room.Room
 
@@ -22,6 +23,41 @@ data class EditorStatus(
     val maxLine: Int
 )
 
+/**
+ * Writes a configuration to the Intent extras the display reads. The keys are the contract
+ * between Editor.kt and Display.kt, listed in CLAUDE.md; DisplayActivity reads them by name.
+ */
+fun Intent.putStatus(status: EditorStatus) {
+    putExtra("NEON_TEXT", status.text)
+    putExtra("FONT_SIZE", status.fontSize)
+    putExtra("FONT_COLOR", status.fontColor)
+    putExtra("BG_COLOR", status.bgColor)
+    putExtra("SPEED", status.speed)
+    putExtra("CUTOUT", status.cutout)
+    putExtra("SHADOW", status.shadow)
+    putExtra("ORIENTATION", status.orientation)
+    putExtra("VERTICAL_MODE", status.verticalMode)
+    putExtra("MAX_LINE", status.maxLine)
+}
+
+/** The configuration in those extras, or null when the Intent carries none. */
+fun Intent.getStatus(): EditorStatus? {
+    if (!hasExtra("NEON_TEXT")) return null
+    return EditorStatus(
+        id = 1,
+        text = getStringExtra("NEON_TEXT") ?: "",
+        fontSize = getIntExtra("FONT_SIZE", 60),
+        fontColor = getIntExtra("FONT_COLOR", 0xFF000000.toInt()),
+        speed = getLongExtra("SPEED", 200L),
+        bgColor = getIntExtra("BG_COLOR", 0xFFFFFFFF.toInt()),
+        cutout = getBooleanExtra("CUTOUT", false),
+        shadow = getFloatExtra("SHADOW", 30f),
+        orientation = getIntExtra("ORIENTATION", 0),
+        verticalMode = getBooleanExtra("VERTICAL_MODE", false),
+        maxLine = getIntExtra("MAX_LINE", 3)
+    )
+}
+
 // Create a DAO to access the database
 @androidx.room.Dao
 interface EditorStatusDao {
@@ -32,9 +68,10 @@ interface EditorStatusDao {
     suspend fun getLastStatus(): EditorStatus?
 }
 
-@Database(entities = [EditorStatus::class], version = 6)
+@Database(entities = [EditorStatus::class, HistoryEntry::class], version = 7)
 abstract class AppDatabase : androidx.room.RoomDatabase() {
     abstract fun editorStatusDao(): EditorStatusDao
+    abstract fun historyDao(): HistoryDao
 
     companion object {
         @Volatile
@@ -51,6 +88,7 @@ abstract class AppDatabase : androidx.room.RoomDatabase() {
                     .addMigrations(MIGRATION_3_4)
                     .addMigrations(MIGRATION_4_5)
                     .addMigrations(MIGRATION_5_6)
+                    .addMigrations(MIGRATION_6_7)
                     .build()
                 INSTANCE = instance
                 instance
@@ -88,5 +126,27 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
 val MIGRATION_5_6 = object : Migration(5, 6) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE editor_status ADD COLUMN maxLine INTEGER NOT NULL DEFAULT 1")
+    }
+}
+
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // Must be what Room creates for HistoryEntry: it compares column names, types,
+        // nullability and the primary key when the database is opened.
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `history` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`text` TEXT NOT NULL, " +
+                "`fontSize` INTEGER NOT NULL, " +
+                "`fontColor` INTEGER NOT NULL, " +
+                "`speed` INTEGER NOT NULL, " +
+                "`bgColor` INTEGER NOT NULL, " +
+                "`cutout` INTEGER NOT NULL, " +
+                "`shadow` REAL NOT NULL, " +
+                "`orientation` INTEGER NOT NULL, " +
+                "`verticalMode` INTEGER NOT NULL, " +
+                "`maxLine` INTEGER NOT NULL, " +
+                "`shownAt` INTEGER NOT NULL)"
+        )
     }
 }
