@@ -81,7 +81,7 @@ class HistoryActivity : AppCompatActivity() {
 
     /**
      * The entry's background as a rounded box with a thin outline, so that an entry whose
-     * colour comes close to the page still stands out.
+     * color comes close to the page still stands out.
      */
     private fun box(color: Int) = GradientDrawable().apply {
         setColor(color)

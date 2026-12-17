@@ -297,8 +297,8 @@
 
     <!-- Floats over the scrolling editor, so that it is reached from anywhere on the page. The
          content's bottom padding clears it at the end of the page. The text is only read out.
-         In the theme's primary colour, like the filled button it replaces: Material 3 gives a
-         floating button the pale primary-container colour by default. -->
+         In the theme's primary color, like the filled button it replaces: Material 3 gives a
+         floating button the pale primary-container color by default. -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/display_button"
         android:layout_width="wrap_content"

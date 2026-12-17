@@ -260,7 +260,7 @@ class EditorActivity : AppCompatActivity() {
             }
             scroller.active = !editor.hasFocus()
         }
-        // Restore editor status. The restore is never cancelled: it skips only the
+        // Restore editor status. The restore is never canceled: it skips only the
         // settings the user has already changed on this instance (see EditorRestoreState).
         lifecycleScope.launch {
             val lastStatus = editorStatusDao.getLastStatus()

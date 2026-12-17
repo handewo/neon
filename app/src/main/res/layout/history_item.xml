@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One entry of the history. Its text, colour, glow and line count are set in code, at the
+<!-- One entry of the history. Its text, color, glow and line count are set in code, at the
      font size the list uses for every entry. The whole row brings the entry back. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
