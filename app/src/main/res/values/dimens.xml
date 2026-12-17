@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The color picker (ColorPicker.kt). -->
+    <!-- Space between the dialog and the edge of the screen. Material's default is 24dp to the sides and
+         80dp above and below; this leaves each swatch a touch target of 48dp on a 360dp wide screen. -->
+    <dimen name="color_picker_dialog_inset">16dp</dimen>
+    <!-- The widest the dialog gets, as in Material. -->
+    <dimen name="color_picker_dialog_max_width">560dp</dimen>
+    <!-- Space between the dialog's edge and the grid. A view handed to a Material dialog has no padding
+         of its own; 24dp is what the dialog gives its title. -->
+    <dimen name="color_picker_padding">24dp</dimen>
+    <!-- Space between the title and the grid; Material puts 16dp between a dialog's title and its content. -->
+    <dimen name="color_picker_padding_top">16dp</dimen>
+    <!-- Space between a swatch and the edge of its cell; the gap between two swatches is twice that. -->
+    <dimen name="color_swatch_inset">4dp</dimen>
+    <!-- Largest cell, so that a wide dialog gets a centered grid instead of huge swatches. -->
+    <dimen name="color_swatch_max">56dp</dimen>
+    <!-- Line around swatches that are nearly white or nearly black. -->
+    <dimen name="color_swatch_outline">1dp</dimen>
+</resources>

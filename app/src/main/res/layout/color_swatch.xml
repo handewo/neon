@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One color of the picker (ColorPicker.kt), laid out by SquareCellGrid as a square cell. The inset keeps
+     the swatch clear of the cell's edge, so that two swatches have a gap between them; the cell stays the
+     touch target. ColorPicker.kt sets the color, the tick's color and, for nearly white and nearly black,
+     an outline. -->
+<com.google.android.material.button.MaterialButton
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/App.ColorSwatch"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:insetLeft="@dimen/color_swatch_inset"
+    android:insetTop="@dimen/color_swatch_inset"
+    android:insetRight="@dimen/color_swatch_inset"
+    android:insetBottom="@dimen/color_swatch_inset" />

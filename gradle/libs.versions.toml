@@ -1,6 +1,5 @@
 [versions]
 agp = "8.7.3"
-colorpickerVersion = "2.3"
 kotlin = "2.0.0"
 coreKtx = "1.12.0"
 junit = "4.13.2"
@@ -19,7 +18,6 @@ roomRuntimeVersion = "2.6.1"
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-room-room-compiler = { module = "androidx.room:room-compiler", version.ref = "roomCompilerVersion" }
 androidx-room-room-runtime = { module = "androidx.room:room-runtime", version.ref = "roomRuntimeVersion" }
-dhaval2404-colorpicker = { module = "com.github.Dhaval2404:ColorPicker", version.ref = "colorpickerVersion" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }

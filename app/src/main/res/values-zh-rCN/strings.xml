@@ -9,6 +9,10 @@
     <string name="speed">滚动速度</string>
     <string name="cutouts">无视屏幕挖孔</string>
     <string name="background_color">背景</string>
+    <string name="color_swatch_description">颜色 %1$s</string>
+    <string name="color_code_hint">颜色代码</string>
+    <string name="color_code_error">不是有效的颜色代码</string>
+    <string name="color_chip_description">所选颜色 %1$s</string>
     <string name="shadow">阴影</string>
     <string name="orientation_label">锁定屏幕</string>
     <string name="orientation_no">无</string>

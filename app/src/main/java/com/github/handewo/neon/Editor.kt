@@ -18,8 +18,6 @@ import androidx.core.view.WindowCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
-import com.github.dhaval2404.colorpicker.MaterialColorPickerDialog
-import com.github.dhaval2404.colorpicker.model.ColorShape
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.slider.Slider
 import com.google.android.material.switchmaterial.SwitchMaterial
@@ -297,45 +295,24 @@ class EditorActivity : AppCompatActivity() {
             restoreState.markLoaded()
             updateScroller()
         }
-        val colors = arrayListOf(
-            "#ffffff", "#f6e58d", "#FFE7BA", "#ff7979", "#badc58", "#dff9fb",
-            "#4CAF50", "#2196F3", "#F44336", "#FF9800", "#FFBB86", "#9E9E9E",
-            "#67C23A", "#E6A23C", "#F56C6C", "#A020F0", "#409EFF", "#FFC1C1",
-            "#7ed6df", "#e056fd", "#686de0", "#30336b", "#95afc0", "#008B8B",
-            "#000000"
-        )
         fontColorButton.setOnClickListener {
             releaseTextFocus()
-            MaterialColorPickerDialog.Builder(this)
-                .setTitle(getString(R.string.font_color))
-                .setColorShape(ColorShape.SQAURE)
-                .setColors(colors)
-                .setDefaultColor(0xFF000000.toInt())
-                .setColorListener { color, _ ->
-                    // Handle Color Selection
-                    restoreState.onEdited(EditorField.FONT_COLOR)
-                    fontColor = color
-                    updateEditorFontColor()
-                    updateScroller()
-                }
-                .show()
+            showColorPicker(R.string.font_color, fontColor) { color ->
+                restoreState.onEdited(EditorField.FONT_COLOR)
+                fontColor = color
+                updateEditorFontColor()
+                updateScroller()
+            }
         }
 
         bgColorButton.setOnClickListener {
             releaseTextFocus()
-            MaterialColorPickerDialog.Builder(this)
-                .setTitle(getString(R.string.background_color))
-                .setColorShape(ColorShape.SQAURE)
-                .setColors(colors)
-                .setDefaultColor(0xFFFFFFFF.toInt())
-                .setColorListener { color, _ ->
-                    // Handle Color Selection
-                    restoreState.onEdited(EditorField.BG_COLOR)
-                    bgColor = color
-                    updateEditorBgColor()
-                    updateScroller()
-                }
-                .show()
+            showColorPicker(R.string.background_color, bgColor) { color ->
+                restoreState.onEdited(EditorField.BG_COLOR)
+                bgColor = color
+                updateEditorBgColor()
+                updateScroller()
+            }
         }
 
         displayButton.setOnClickListener {

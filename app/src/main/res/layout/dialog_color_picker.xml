@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the color picker shows between its title and its buttons: the code of the color chosen, which
+     can be typed over, and the swatches. ColorPicker.kt fills both in.
+
+     The code comes first on purpose. A LinearLayout measures its children from the top, so the code gets
+     its height and the swatches get what is left: they are what gives way on a small screen and with the
+     keyboard open, and the code stays where it is. The root takes the focus when the dialog opens, so that
+     the code is not selected for typing before it is tapped. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:focusableInTouchMode="true"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/color_picker_padding"
+    android:paddingEnd="@dimen/color_picker_padding">
+
+    <!-- ColorPicker.kt puts a small square of the color chosen in front of the code. -->
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/color_code_layout"
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/color_picker_padding_top"
+        android:hint="@string/color_code_hint">
+
+        <!-- Only the characters a color code is made of can be typed, at most "#RRGGBB". -->
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/color_code"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:digits="#0123456789abcdefABCDEF"
+            android:fontFamily="monospace"
+            android:imeOptions="actionDone"
+            android:inputType="textVisiblePassword"
+            android:maxLength="7"
+            android:selectAllOnFocus="true" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.github.handewo.neon.SquareCellGrid
+        android:id="@+id/color_grid"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="@dimen/color_picker_padding_top" />
+</LinearLayout>

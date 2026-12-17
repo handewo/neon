@@ -32,19 +32,20 @@ Notes:
 - `versionCode`/`versionName` live in `app/build.gradle.kts`; bump `baseVersionCode` and `versionName` for a release.
 - Release builds are split per ABI (one APK each for armeabi-v7a, arm64-v8a, x86 and x86_64), and `onVariants` rewrites each split's `versionCode` to `baseVersionCode * 10 + abiCode` (armeabi-v7a = 1, arm64-v8a = 2, x86 = 3, x86_64 = 4). Passing `-PabiFilter=<abi>` disables the splits and builds a single APK for that ABI.
 - Dependency versions are managed in `gradle/libs.versions.toml` (version catalog). Prefer adding dependencies there.
+- Every dependency comes from Google's Maven repository or Maven Central; nothing needs JitPack.
 - Toolchain: Gradle 8.9, AGP 8.7.3, Kotlin 2.0.0, KSP 2.0.0-1.0.22, minSdk 28, compile/targetSdk 34, Java/Kotlin target 11.
 
 ## Architecture
 
 ### Runtime flow
 
-1. `EditorActivity` (launcher, `Editor.kt`) shows the editor, loads the saved `EditorStatus`, and binds all controls. The text box itself is a live preview: while it is not being edited in, `TextScroller` scrolls its text with the current settings. Every control calls `updateScroller()` after it changes a setting.
+1. `EditorActivity` (launcher, `Editor.kt`) shows the editor, loads the saved `EditorStatus`, and binds all controls. The text box itself is a live preview: while it is not being edited in, `TextScroller` scrolls its text with the current settings. Every control calls `updateScroller()` after it changes a setting. **Font color** and **Background** open the app's own color picker (`showColorPicker()` in `ColorPicker.kt`): a Material 3 dialog with a field holding the color code and the colors of `PICKER_COLORS` as a grid of swatches (a scale from white to black on top, then the color families across and their shades from light to dark downwards). It opens on the current color: its code in the field and its swatch ticked. Tapping a swatch puts its code in the field. A typed code (`#33FF22`, `33FF22` or the short `#3F2`, see `SwatchColors.parse()`) ticks its swatch if it has one and is accepted otherwise, so any color can be chosen, not only the offered ones. OK, or Done on the keyboard, applies the color the field names, unless it is still the color the dialog opened with; OK is disabled while the field names no color. Canceling the dialog changes nothing.
 2. Pressing **Display** starts `DisplayActivity` with Intent extras (font size, colors, speed, shadow, orientation, cutout, vertical mode, max line), and keeps that configuration in the history (see Persistence). **Display** is a floating action button with a play icon, pinned to the bottom-right corner above the scrolling editor, so it is reached from anywhere on the page; its text exists only as the label screen readers say. It is tinted with `colorPrimary` and `colorOnPrimary`, like the filled button it replaced: Material 3 gives a floating button the pale `colorPrimaryContainer` by default, which the owner did not want.
 3. `DisplayActivity` (`Display.kt`) renders the text fullscreen and starts an infinite `ObjectAnimator`:
    - Horizontal mode: `translationX` from screen width to `-textWidth`. Line breaks cannot be shown on one line, so `onCreate` turns them into spaces.
    - Vertical mode: text is measured with `StaticLayout`; `maxLine` sets the height of the scrolling viewport (number of visible lines), and the full text scrolls through it via `translationY`. Line breaks are kept, and long lines wrap to the screen width.
    - `LinearInterpolator`, `INFINITE`/`RESTART`.
-   - The animator is paused in `onStop`, resumed in `onStart` and cancelled in `onDestroy`. It never ends on its own, and the framework holds a running animator, so without the cancel every display screen would leak.
+   - The animator is paused in `onStop`, resumed in `onStart` and canceled in `onDestroy`. It never ends on its own, and the framework holds a running animator, so without the cancel every display screen would leak.
    - `TextScroller`, which makes the editor's text box scroll, moves its text by the same rules because it uses the same `DisplayMath`: same duration for a speed, same start and end. It is laid out separately from the display, so a change to the display's motion must be made there too.
 4. The editor's overflow menu has **About**, which starts `AboutActivity` (`About.kt`): a static page showing the installed version (`versionName` and `versionCode`), the MIT license text, and links to GitHub, F-Droid and the issue tracker. Each link is handed to the browser with `ACTION_VIEW`; the app itself never opens a network connection.
 5. `Status.kt` contains the Room `EditorStatus` entity, DAO, database, and migrations. There is only **one row, with `id = 1`**.
@@ -62,7 +63,7 @@ Notes:
 - The editor restores from the DB in `onCreate` inside `lifecycleScope.launch`, and saves in `onPause` on `NeonApplication.applicationScope`, so the write outlives the activity.
 - `EditorRestoreState` coordinates restore and save:
   - Nothing is saved before the stored status has been read (`isLoaded`), or the editor's defaults would overwrite it.
-  - The restore is never cancelled. It is applied field by field with `restore(EditorField.X) { ... }`, which skips only the fields the user already changed on the current instance.
+  - The restore is never canceled. It is applied field by field with `restore(EditorField.X) { ... }`, which skips only the fields the user already changed on the current instance.
   - Widget listeners report user edits with `restoreState.onEdited(EditorField.X)`. Code that writes saved values instead of user input (`onRestoreInstanceState`, applying the stored status) must run inside `restoreState.withStoredValues { ... }`, or it is mistaken for a user edit and the stored value is skipped.
 - Migrations `MIGRATION_1_2` … `MIGRATION_6_7` are hand-written and registered in `AppDatabase`. Never bump `@Database(version = ...)` without adding and registering a migration. A `CREATE TABLE` in a migration must be exactly what Room generates for the entity; compare with `CREATE TABLE IF NOT EXISTS` in the generated `AppDatabase_Impl`. Write booleans as `0`/`1`, not `false`/`true`: the SQLite on API 28 and 29 (3.22) has no boolean constants and would store `false` as the text `'false'`.
 
@@ -91,7 +92,7 @@ The editor's text box doubles as the preview; there is no second view for it. `T
 
 - The box scrolls whenever it does not have focus, and is an ordinary editor whenever it does (`scroller.active = !hasFocus` in its focus listener).
 - The `ScrollView` (`editor_scroll`) is given the focus in `onCreate`, so the box starts out as the preview instead of with the cursor in it. This has to be done in code: a `ScrollView` sets "content first" for focus in its own constructor, which overrides `descendantFocusability` from XML.
-- Touching a slider or switch, or tapping a colour button, calls `releaseTextFocus()`: the keyboard closes and the preview starts. Without that, typing first and then dragging a slider would leave the box in editing mode.
+- Touching a slider or switch, or tapping a color button, calls `releaseTextFocus()`: the keyboard closes and the preview starts. Without that, typing first and then dragging a slider would leave the box in editing mode.
 - `TextScroller` decides how many lines the box shows and whether it ellipsizes. `EditorActivity` only switches single-line mode, and must call `textScroller.refresh()` afterwards: `setSingleLine()` replaces the height limit, because a `TextView` keeps only one limit, either lines or pixels.
 - Never change a view's layout limits from inside a layout pass (for example in an `OnLayoutChangeListener`). It does not reliably cause another pass, so the wrong size stays on screen.
 - A `TextView` scrolls its own content the usual way: scroll `-w` puts the text entirely before the view, `+t` entirely past it.
@@ -109,6 +110,7 @@ The editor's text box doubles as the preview; there is no second view for it. `T
 ```
 app/src/main/java/com/github/handewo/neon/
   About.kt              About page: installed version, license text, links
+  ColorPicker.kt       The color picker: a Material 3 dialog, a grid of square swatches, the tick and outline rules
   Editor.kt             Editor UI, control bindings, DB restore/save, Intent construction
   EditorRestoreState.kt Which stored settings may still be applied, and when saving is allowed
   History.kt            The history: entry, DAO, HistoryStore (dedupe and capacity), HistoryStyle
@@ -123,12 +125,16 @@ app/src/main/java/com/github/handewo/neon/
 app/src/test/java/com/github/handewo/neon/
   DisplayMathTest.kt, EditorRestoreStateTest.kt   Host unit tests for logic kept free of Android dependencies
   HistoryEntryTest.kt, HistoryStyleTest.kt      Unit tests for the history's comparisons and its drawing rules
+  ColorPickerTest.kt                               The picker's colors and their order, its tick and outline rules, and what a color code may look like
 
 app/src/main/res/
   layout/activity_about.xml     About page (ScrollView); one two-line row per link
   layout/activity_history.xml   History screen: the list, or a line saying it is empty
   layout/history_item.xml       One history entry: its text in its own style, a caption, a delete button
+  layout/color_swatch.xml       One color of the picker: a square cell of that color
+  layout/dialog_color_picker.xml The picker's content: the color-code field above the swatches
   drawable/ic_delete.xml        Delete icon of a history entry
+  drawable/ic_check.xml         Tick on the chosen color
   layout/activity_editor.xml    Editor screen: the scrolling page, with the floating Display button above it (a <merge> root)
   drawable/ic_history.xml       Icon of the History button
   drawable/ic_play.xml          Icon of the Display button
@@ -138,6 +144,7 @@ app/src/main/res/
   values/strings.xml            English strings, plus everything marked translatable="false"
   values-zh-rCN/strings.xml     Simplified Chinese strings
   values/arrays.xml             Orientation dropdown options
+  values/dimens.xml             Sizes of the color picker
   values/themes.xml, style.xml  App themes (Material3 DayNight / fullscreen display)
   xml/                          Backup/data-extraction rules
 
@@ -153,6 +160,7 @@ gradle/libs.versions.toml       Version catalog
 - Use `dp` for layout dimensions in new code (some existing XML incorrectly uses `sp` for heights/margins).
 - Keep the existing pattern: `AppCompatActivity` + `setContentView(...)` + `findViewById`; use `lifecycleScope` for Room calls.
 - Use Material Components (`com.google.android.material.*`), not new Compose UI. `NeonTheme`/`Color.kt`/`Type.kt` are leftover templates.
+- The color picker is written in the app (`ColorPicker.kt`) on purpose. Material Design 3 has no color picker, the picker libraries for XML views are not Material 3, and the Material 3 ones are Compose-only. Do not add a picker library. Two things about Material's dialog builder that cost a round of testing: a view handed to `setView()` gets no padding of its own, and the `setBackgroundInset...()` setters take pixels, not a dimension resource.
 - Keep the app free of permissions, ads, analytics, and network calls.
 - When changing display behavior, update the editor UI, `EditorStatus`, the Intent extras, and `DisplayActivity` together.
 - Preserve the single-row (`id = 1`) database model unless intentionally redesigning persistence.
@@ -171,7 +179,7 @@ gradle/libs.versions.toml       Version catalog
 These are existing weaknesses; avoid making them worse and fix them when touching the relevant code:
 
 1. **Save is still best-effort.** State is written from `onPause` on `NeonApplication.applicationScope`, so it survives the activity being destroyed, but it can be lost if the process is killed before the write lands. The save and the restore that follows a recreate are not ordered against each other either; in theory a recreate within a few milliseconds of `onPause` could read the previous state. Consider DataStore or synchronous writes if durability becomes important.
-2. **Test coverage is thin.** `DisplayMathTest`, `EditorRestoreStateTest`, `HistoryEntryTest` and `HistoryStyleTest` cover the scroll math, the restore/save rules and the history's comparisons and drawing rules; that logic is kept free of Android dependencies so it stays testable on the host. `ExampleUnitTest` and `ExampleInstrumentedTest` are still templates, and nothing exercises the activity lifecycles, the migrations, cutout handling, how line breaks render, the text box's live scrolling, or the history screen.
+2. **Test coverage is thin.** `DisplayMathTest`, `EditorRestoreStateTest`, `HistoryEntryTest`, `HistoryStyleTest` and `ColorPickerTest` cover the scroll math, the restore/save rules, the history's comparisons and drawing rules and the color picker's tick and outline rules; that logic is kept free of Android dependencies so it stays testable on the host. `ExampleUnitTest` and `ExampleInstrumentedTest` are still templates, and nothing exercises the activity lifecycles, the migrations, cutout handling, how line breaks render, the text box's live scrolling, the history screen, or the color picker's dialog and grid.
 3. **Compose dependencies are unused.** The Compose BOM/UI dependencies and `ui/theme` files are template leftovers; do not build new screens with them unless explicitly requested.
 4. **Hand-written migrations need verification.** When adding migrations, test upgrading from an older schema, keep SQL defaults compatible with Room's schema validation, and write booleans as `0`/`1`: the SQLite on API 28 and 29 (3.22) has no boolean constants and would store `false` as the text `'false'`. No schema is exported (`room.schemaLocation` is not set), so `MigrationTestHelper` cannot be used until one is.
 5. **`ConstraintLayout` is not declared explicitly.** It is used in `activity_display.xml` but arrives transitively (via Material). If you refactor dependencies, add it explicitly to the version catalog/module.

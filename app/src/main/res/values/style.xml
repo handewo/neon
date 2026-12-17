@@ -3,4 +3,17 @@
     <style name="App.hintTextAppearance" parent="TextAppearance.MaterialComponents.Caption">
         <item name="android:textSize">18sp</item>
     </style>
+
+    <!-- One color of the picker (ColorPicker.kt): a square of that color with no text, and a tick in the
+         middle when it is chosen. The color and the tick's color are set in code. -->
+    <style name="App.ColorSwatch" parent="Widget.Material3.Button">
+        <item name="android:paddingLeft">0dp</item>
+        <item name="android:paddingRight">0dp</item>
+        <item name="android:paddingTop">0dp</item>
+        <item name="android:paddingBottom">0dp</item>
+        <item name="cornerRadius">4dp</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconSize">20dp</item>
+        <item name="iconPadding">0dp</item>
+    </style>
 </resources>
