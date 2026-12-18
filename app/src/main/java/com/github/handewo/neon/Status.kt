@@ -20,8 +20,16 @@ data class EditorStatus(
     val shadow: Float,
     val orientation: Int,
     val verticalMode: Boolean,
-    val maxLine: Int
+    /**
+     * No longer used: the "Max line number" setting is gone, and the number of lines comes
+     * from the text. The column stays in the database, so the entity has to have the field.
+     * New rows get the setting's old default.
+     */
+    val maxLine: Int = OLD_MAX_LINE
 )
+
+/** What the gone "Max line number" setting was by default. See [EditorStatus.maxLine]. */
+const val OLD_MAX_LINE = 3
 
 /**
  * Writes a configuration to the Intent extras the display reads. The keys are the contract
@@ -37,7 +45,6 @@ fun Intent.putStatus(status: EditorStatus) {
     putExtra("SHADOW", status.shadow)
     putExtra("ORIENTATION", status.orientation)
     putExtra("VERTICAL_MODE", status.verticalMode)
-    putExtra("MAX_LINE", status.maxLine)
 }
 
 /** The configuration in those extras, or null when the Intent carries none. */
@@ -53,8 +60,7 @@ fun Intent.getStatus(): EditorStatus? {
         cutout = getBooleanExtra("CUTOUT", false),
         shadow = getFloatExtra("SHADOW", 30f),
         orientation = getIntExtra("ORIENTATION", 0),
-        verticalMode = getBooleanExtra("VERTICAL_MODE", false),
-        maxLine = getIntExtra("MAX_LINE", 3)
+        verticalMode = getBooleanExtra("VERTICAL_MODE", false)
     )
 }
 

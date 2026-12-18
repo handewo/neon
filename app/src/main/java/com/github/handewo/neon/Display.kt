@@ -30,7 +30,6 @@ class DisplayActivity : AppCompatActivity() {
 
     private var speed = 200L
     private var verticalMode = false
-    private var maxLine = 3
     private var animationStarted = false
     /** The infinite scroll animation. It never ends on its own, so the activity stops it. */
     private var scrollAnimation: ObjectAnimator? = null
@@ -72,7 +71,6 @@ class DisplayActivity : AppCompatActivity() {
         val shadow = intent.getFloatExtra("SHADOW", 30f).coerceAtLeast(0f)
         val orientation = intent.getIntExtra("ORIENTATION", 0)
         verticalMode = intent.getBooleanExtra("VERTICAL_MODE", false)
-        maxLine = intent.getIntExtra("MAX_LINE", 3).coerceAtLeast(1)
         if (!verticalMode) {
             // One scrolling line cannot show line breaks.
             neonText = neonText.replace('\n', ' ')
@@ -190,8 +188,10 @@ class DisplayActivity : AppCompatActivity() {
             val lineHeight = displayText.lineHeight.toFloat()
                 .takeIf { it > 0f }
                 ?: (displayText.textSize * 1.2f)
+            // The band shows as many lines as the text has, and never more than the screen.
+            val lines = DisplayMath.lineCount(neonText)
             val viewportHeight =
-                DisplayMath.verticalViewportHeight(lineHeight, maxLine, availableHeight)
+                DisplayMath.verticalViewportHeight(lineHeight, lines, availableHeight)
 
             // Only the visible lines are seen: the constraint layout is the band they scroll
             // through, cut to that height and centered on the screen.

@@ -18,7 +18,6 @@ class HistoryEntryTest {
         shadow = 30f,
         orientation = 1,
         verticalMode = false,
-        maxLine = 3,
         shownAt = 1_000L
     )
 
@@ -41,15 +40,21 @@ class HistoryEntryTest {
             entry.copy(cutout = false),
             entry.copy(shadow = 31f),
             entry.copy(orientation = 2),
-            entry.copy(verticalMode = true),
-            entry.copy(maxLine = 4)
+            entry.copy(verticalMode = true)
         )
         // One different value per setting the editor has.
-        assertEquals(10, others.size)
+        assertEquals(9, others.size)
         others.forEach { other ->
             assertFalse("differing in ${other}", entry.showsTheSameAs(other))
             assertFalse(other.showsTheSameAs(entry))
         }
+    }
+
+    @Test
+    fun theGoneMaxLineSettingMakesNoDifference() {
+        // Entries shown with different "Max line number" values look the same now.
+        // The setting is gone: the number of lines comes from the text.
+        assertTrue(entry.copy(maxLine = 1).showsTheSameAs(entry.copy(maxLine = 30)))
     }
 
     @Test
@@ -67,7 +72,6 @@ class HistoryEntryTest {
         assertEquals(entry.shadow, status.shadow, 0f)
         assertEquals(entry.orientation, status.orientation)
         assertEquals(entry.verticalMode, status.verticalMode)
-        assertEquals(entry.maxLine, status.maxLine)
         assertTrue(entry.showsTheSameAs(status.toHistoryEntry()))
     }
 }

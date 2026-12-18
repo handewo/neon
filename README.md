@@ -14,7 +14,7 @@ Or download the latest APK from the [Releases Section](https://github.com/handew
 * No need any permission.
 * Customize color of font,background and scrolling speed.
 * Adjust the glow of the text.
-* Scroll horizontally or vertically, with up to 30 visible lines and your own line breaks.
+* Scroll horizontally or vertically, with your own line breaks.
 * Watch the text box scroll live while you change the settings.
 * Tap the display to stop the text, and tap again to let it go on.
 * Keep a history of the last 100 texts you put on display, with their style, and bring any of them back.

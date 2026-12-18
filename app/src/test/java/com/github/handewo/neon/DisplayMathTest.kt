@@ -22,9 +22,30 @@ class DisplayMathTest {
     }
 
     @Test
-    fun viewportUsesLineHeightAndVisibleLineCount() {
+    fun viewportIsAsHighAsTheLinesOfTheText() {
         assertEquals(300, DisplayMath.verticalViewportHeight(100f, 3, 1_000))
         assertEquals(100, DisplayMath.verticalViewportHeight(100f, 1, 1_000))
+        assertEquals(
+            400,
+            DisplayMath.verticalViewportHeight(100f, DisplayMath.lineCount("one\ntwo\nthree\nfour"), 1_000)
+        )
+    }
+
+    @Test
+    fun aTextHasOneMoreLineThanLineBreaks() {
+        assertEquals(1, DisplayMath.lineCount(""))
+        assertEquals(1, DisplayMath.lineCount("Hello world"))
+        assertEquals(2, DisplayMath.lineCount("one\ntwo"))
+        assertEquals(4, DisplayMath.lineCount("one\ntwo\nthree\nfour"))
+    }
+
+    @Test
+    fun anEmptyLineIsALineAndOtherBreaksCountToo() {
+        assertEquals(3, DisplayMath.lineCount("one\n\nthree"))
+        assertEquals(3, DisplayMath.lineCount("\n\n"))
+        assertEquals(2, DisplayMath.lineCount("one\n"))
+        assertEquals(2, DisplayMath.lineCount("one\r\ntwo"))
+        assertEquals(2, DisplayMath.lineCount("第一行\n第二行"))
     }
 
     @Test

@@ -14,8 +14,7 @@ class HistoryStyleTest {
         cutout = false,
         shadow = 30f,
         orientation = 0,
-        verticalMode = false,
-        maxLine = 3
+        verticalMode = false
     )
 
     @Test
@@ -24,18 +23,9 @@ class HistoryStyleTest {
     }
 
     @Test
-    fun aVerticalEntryIsDrawnOnAsManyLinesAsItShows() {
-        assertEquals(2, HistoryStyle.lines(entry.copy(verticalMode = true, maxLine = 2)))
-    }
-
-    @Test
-    fun butNeverOnMoreLinesThanTheListShows() {
-        assertEquals(HistoryStyle.MAX_LINES, HistoryStyle.lines(entry.copy(verticalMode = true, maxLine = 30)))
-    }
-
-    @Test
-    fun andOnAtLeastOne() {
-        assertEquals(1, HistoryStyle.lines(entry.copy(verticalMode = true, maxLine = 0)))
+    fun aVerticalEntryIsDrawnOnTheMostLinesTheListShows() {
+        // Its text scrolls through a window as tall as its own lines on the display.
+        assertEquals(HistoryStyle.MAX_LINES, HistoryStyle.lines(entry.copy(verticalMode = true)))
     }
 
     @Test

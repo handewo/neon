@@ -94,10 +94,7 @@ class HistoryActivity : AppCompatActivity() {
     /** The settings a still row cannot show: font size, speed and the display settings. */
     private fun caption(entry: HistoryEntry): String {
         val parts = mutableListOf(getString(R.string.history_caption, entry.fontSize, entry.speed))
-        val lines = entry.maxLine.coerceAtLeast(1)
-        if (entry.verticalMode) {
-            parts += resources.getQuantityString(R.plurals.history_caption_vertical, lines, lines)
-        }
+        if (entry.verticalMode) parts += getString(R.string.history_caption_vertical)
         val orientationLabels = resources.getStringArray(R.array.orientation_options)
         if (entry.orientation in 1..orientationLabels.lastIndex) parts += orientationLabels[entry.orientation]
         if (entry.cutout) parts += getString(R.string.history_caption_cutout)

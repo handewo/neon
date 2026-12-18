@@ -11,7 +11,6 @@ import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
-import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -39,6 +38,8 @@ class EditorActivity : AppCompatActivity() {
         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
         override fun afterTextChanged(s: Editable?) {
             restoreState.onEdited(EditorField.TEXT)
+            // The text's lines are the lines the vertical window shows.
+            updateScroller()
         }
     }
 
@@ -53,11 +54,9 @@ class EditorActivity : AppCompatActivity() {
     private lateinit var fontSizeSeekBar: Slider
     private lateinit var speedSeekBar: Slider
     private lateinit var shadowSeekBar: Slider
-    private lateinit var maxlineSeekBar: Slider
     private lateinit var cutoutSwitch: SwitchMaterial
     private lateinit var verticalSwitch: SwitchMaterial
     private lateinit var orientationMenu: MaterialAutoCompleteTextView
-    private lateinit var maxLineLinear: LinearLayout
     private lateinit var historyStore: HistoryStore
 
     /** Opens the history; an entry picked there is put on the controls. */
@@ -72,7 +71,6 @@ class EditorActivity : AppCompatActivity() {
     private var verticalMode: Boolean = false
     private var shadow = 30f
     private var orientation = 0
-    private var maxLine = 3
 
 
     private fun updateEditorFontColor() {
@@ -89,22 +87,22 @@ class EditorActivity : AppCompatActivity() {
         editText?.setBackgroundColor(bgColor)
     }
 
-    private fun updateEditorMode(maxLineLayout: LinearLayout) {
+    private fun updateEditorMode() {
         // Single-line mode draws line breaks as spaces and gives the keyboard no Enter
         // key, so vertical mode has to leave it. It also decides how many lines the box may
         // have, so the text scroller, which owns that, has to lay the text out again.
         editText?.setSingleLine(!verticalMode)
         editText?.setHorizontallyScrolling(!verticalMode)
-        maxLineLayout.visibility = if (verticalMode) View.VISIBLE else View.GONE
         textScroller?.refresh()
     }
 
-    /** Keeps the scrolling of the text box in step with the settings. */
+    /** Keeps the scrolling of the text box in step with the settings and the text. */
     private fun updateScroller() {
         val scroller = textScroller ?: return
         scroller.speed = speed
         scroller.vertical = verticalMode
-        scroller.maxLines = maxLine
+        // In vertical mode the display shows as many lines as the text has.
+        scroller.maxLines = DisplayMath.lineCount(editText?.text ?: "")
     }
 
     /** Leaves the text box: the keyboard goes away, and the box shows the scrolling instead. */
@@ -142,11 +140,6 @@ class EditorActivity : AppCompatActivity() {
     private fun showShadow(value: Float) {
         shadow = value
         shadowSeekBar.value = value
-    }
-
-    private fun showMaxLine(value: Int) {
-        maxLine = value
-        maxlineSeekBar.value = value.toFloat()
     }
 
     private fun showOrientation(value: Int) {
@@ -187,7 +180,6 @@ class EditorActivity : AppCompatActivity() {
             showFontSize(withinSlider(status.fontSize, fontSizeSeekBar))
             showSpeed(withinSlider(status.speed, speedSeekBar).toLong())
             showShadow(withinSlider(status.shadow, shadowSeekBar))
-            showMaxLine(withinSlider(status.maxLine, maxlineSeekBar).toInt())
             showOrientation(status.orientation)
             showCutout(status.cutout)
             showVerticalMode(status.verticalMode)
@@ -196,7 +188,7 @@ class EditorActivity : AppCompatActivity() {
         }
         updateEditorFontColor()
         updateEditorBgColor()
-        updateEditorMode(maxLineLinear)
+        updateEditorMode()
         updateScroller()
         saveEditorStatus()
     }
@@ -212,8 +204,7 @@ class EditorActivity : AppCompatActivity() {
         cutout = cutout,
         shadow = shadow,
         orientation = orientation,
-        verticalMode = verticalMode,
-        maxLine = maxLine
+        verticalMode = verticalMode
     )
 
     private fun saveEditorStatus() {
@@ -244,8 +235,6 @@ class EditorActivity : AppCompatActivity() {
         cutoutSwitch = findViewById(R.id.cutout_switch)
         verticalSwitch = findViewById(R.id.vertical_switch)
         shadowSeekBar = findViewById(R.id.shadow_seekbar)
-        maxlineSeekBar = findViewById(R.id.maxline_seekbar)
-        maxLineLinear = findViewById(R.id.scrolling_maxline)
         orientationMenu = findViewById(R.id.orientation_view)
         val database = AppDatabase.getDatabase(applicationContext)
         editorStatusDao = database.editorStatusDao()
@@ -274,9 +263,6 @@ class EditorActivity : AppCompatActivity() {
                         showSpeed(withinSlider(lastStatus.speed, speedSeekBar).toLong())
                     }
                     restore(EditorField.SHADOW) { showShadow(withinSlider(lastStatus.shadow, shadowSeekBar)) }
-                    restore(EditorField.MAX_LINE) {
-                        showMaxLine(withinSlider(lastStatus.maxLine, maxlineSeekBar).toInt())
-                    }
                     restore(EditorField.ORIENTATION) { showOrientation(lastStatus.orientation) }
                     restore(EditorField.CUTOUT) { showCutout(lastStatus.cutout) }
                     restore(EditorField.VERTICAL_MODE) { showVerticalMode(lastStatus.verticalMode) }
@@ -285,7 +271,7 @@ class EditorActivity : AppCompatActivity() {
                 }
                 updateEditorFontColor()
                 updateEditorBgColor()
-                updateEditorMode(maxLineLinear)
+                updateEditorMode()
             } else {
                 showOrientation(0)
                 // First launch: create the row that later saves replace. It runs before the
@@ -338,7 +324,7 @@ class EditorActivity : AppCompatActivity() {
         verticalSwitch.setOnCheckedChangeListener { _, isChecked ->
             restoreState.onEdited(EditorField.VERTICAL_MODE)
             verticalMode = isChecked
-            updateEditorMode(maxLineLinear)
+            updateEditorMode()
             updateScroller()
         }
 
@@ -377,26 +363,13 @@ class EditorActivity : AppCompatActivity() {
                 updateScroller()
             }
         }
-        maxlineSeekBar.addOnChangeListener { _, value, fromUser ->
-            if (fromUser) {
-                restoreState.onEdited(EditorField.MAX_LINE)
-                maxLine = value.toInt()
-                updateScroller()
-            }
-        }
-        maxlineSeekBar.setLabelFormatter { value: Float ->
-            val format = NumberFormat.getNumberInstance()
-            format.roundingMode = RoundingMode.DOWN
-            format.maximumFractionDigits = 0
-            format.format(value.toDouble())
-        }
         orientationMenu.setOnItemClickListener { _, _, position, _ ->
             restoreState.onEdited(EditorField.ORIENTATION)
             orientation = position
         }
 
         // Changing a setting shows the scrolling, so each of these starts by leaving the box.
-        listOf(fontSizeSeekBar, speedSeekBar, shadowSeekBar, maxlineSeekBar, cutoutSwitch, verticalSwitch)
+        listOf(fontSizeSeekBar, speedSeekBar, shadowSeekBar, cutoutSwitch, verticalSwitch)
             .forEach { leaveTextBoxOnTouch(it) }
     }
 

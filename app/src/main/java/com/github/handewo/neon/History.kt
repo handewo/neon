@@ -25,13 +25,17 @@ data class HistoryEntry(
     val shadow: Float,
     val orientation: Int,
     val verticalMode: Boolean,
-    val maxLine: Int,
+    /**
+     * No longer used: the "Max line number" setting is gone, and the number of lines comes
+     * from the text. The column stays in the database, so the entity has to have the field.
+     */
+    val maxLine: Int = OLD_MAX_LINE,
     /** When it was put on display, in milliseconds since the epoch. */
     val shownAt: Long = System.currentTimeMillis()
 ) {
     /**
      * Whether both entries show the same text in the same style. When they were shown, and
-     * with what id, does not count.
+     * with what id, does not count, nor the gone "Max line number" setting.
      */
     fun showsTheSameAs(other: HistoryEntry): Boolean =
         text == other.text &&
@@ -42,8 +46,7 @@ data class HistoryEntry(
             cutout == other.cutout &&
             shadow == other.shadow &&
             orientation == other.orientation &&
-            verticalMode == other.verticalMode &&
-            maxLine == other.maxLine
+            verticalMode == other.verticalMode
 }
 
 /** The editor's configuration of this entry. */
@@ -57,8 +60,7 @@ fun HistoryEntry.toStatus() = EditorStatus(
     cutout = cutout,
     shadow = shadow,
     orientation = orientation,
-    verticalMode = verticalMode,
-    maxLine = maxLine
+    verticalMode = verticalMode
 )
 
 /** The history's copy of an editor configuration. */
@@ -71,8 +73,7 @@ fun EditorStatus.toHistoryEntry() = HistoryEntry(
     cutout = cutout,
     shadow = shadow,
     orientation = orientation,
-    verticalMode = verticalMode,
-    maxLine = maxLine
+    verticalMode = verticalMode
 )
 
 @Dao
@@ -128,11 +129,10 @@ object HistoryStyle {
     const val MAX_LINES = 3
 
     /**
-     * The lines an entry is drawn on: one, or for a vertical entry as many as it shows on
-     * the display, up to [MAX_LINES].
+     * The lines an entry is drawn on: one, or for a vertical entry, whose text scrolls
+     * through a window as tall as its own lines, up to [MAX_LINES].
      */
-    fun lines(entry: HistoryEntry): Int =
-        if (entry.verticalMode) minOf(entry.maxLine.coerceAtLeast(1), MAX_LINES) else 1
+    fun lines(entry: HistoryEntry): Int = if (entry.verticalMode) MAX_LINES else 1
 
     /**
      * An entry's glow, in pixels, when its text is drawn [listTextSizePx] pixels tall. The

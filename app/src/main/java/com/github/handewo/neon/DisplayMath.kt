@@ -21,19 +21,28 @@ object DisplayMath {
             .coerceIn(MIN_DURATION_MS, MAX_DURATION_MS)
 
     /**
+     * The lines of a text: one more than its line breaks, so that a text without
+     * any has one line, and an empty line is a line too.
+     *
+     * This is how many lines the vertical viewport shows at once. A line that
+     * wraps on the screen still counts as one, so a wrapped text is taller than
+     * its viewport and scrolls through it.
+     */
+    fun lineCount(text: CharSequence): Int = text.count { it == '\n' } + 1
+
+    /**
      * Height of the vertical scrolling viewport, in pixels.
      *
-     * [maxLine] is the number of lines visible at once. The viewport never
+     * [lines] is the number of lines visible at once. The viewport never
      * exceeds the available screen height.
      */
     fun verticalViewportHeight(
         lineHeight: Float,
-        maxLine: Int,
+        lines: Int,
         availableHeight: Int
     ): Int {
         if (availableHeight <= 0) return 0
-        val lines = maxLine.coerceAtLeast(1)
-        return (lineHeight * lines).toInt().coerceIn(1, availableHeight)
+        return (lineHeight * lines.coerceAtLeast(1)).toInt().coerceIn(1, availableHeight)
     }
 
     fun needsVerticalScroll(textHeight: Float, viewportHeight: Int): Boolean =

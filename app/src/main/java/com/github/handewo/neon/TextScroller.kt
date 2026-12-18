@@ -13,10 +13,11 @@ import kotlin.math.ceil
  * The editor's text box uses it as a live preview whenever it is not being edited in.
  *
  * It decides how many lines the view shows. While the preview is on, the view lays out all of
- * its text and, in vertical mode, is at most [maxLines] lines tall; the text is moved by
- * scrolling the view itself, so the view stays where it is and only its content travels.
+ * its text and, in vertical mode, is as tall as the window the display shows: [maxLines] lines,
+ * but no taller than [maxHeight]. The text is moved by scrolling the view itself, so the view
+ * stays where it is and only its content travels.
  * While the preview is off, the view shows its text the way an editor does: the beginning of
- * one line, or the end of [maxLines] lines.
+ * one line, or the end of as many lines as fit into that window.
  */
 class TextScroller(private val view: TextView) {
 
@@ -46,7 +47,21 @@ class TextScroller(private val view: TextView) {
             apply()
         }
 
-    var maxLines: Int = 3
+    /** The lines of the window the text scrolls through in vertical mode: the text's own lines. */
+    var maxLines: Int = 1
+        set(value) {
+            if (field == value) return
+            field = value
+            // While the view is edited in, only the line limit follows. Its scroll must not
+            // be touched, or the cursor would leave the screen.
+            if (active) apply() else if (vertical) view.maxLines = linesThatFit()
+        }
+
+    /**
+     * The most the window may be high, in pixels. The display's window is never taller than
+     * its screen, so this is the screen's height.
+     */
+    var maxHeight: Int = view.resources.displayMetrics.heightPixels
         set(value) {
             if (field == value) return
             field = value
@@ -105,7 +120,6 @@ class TextScroller(private val view: TextView) {
 
     /** Gives the view the text layout its state calls for. */
     private fun apply() {
-        val lines = maxLines.coerceAtLeast(1)
         if (active) {
             view.ellipsize = null
             view.maxLines = if (vertical) Int.MAX_VALUE else 1
@@ -118,17 +132,25 @@ class TextScroller(private val view: TextView) {
             cancel()
             view.scrollTo(0, 0)
             view.setMinHeight(0)
-            view.setMaxHeight(Int.MAX_VALUE)
-            view.maxLines = if (vertical) lines else 1
+            view.maxHeight = Int.MAX_VALUE
+            view.maxLines = if (vertical) linesThatFit() else 1
             view.ellipsize = if (vertical) TextUtils.TruncateAt.START else TextUtils.TruncateAt.END
         }
     }
 
-    /** Keeps the view at [maxLines] lines tall without cutting the text short. */
+    /** Keeps the view as tall as the window, without cutting the text short. */
     private fun limitHeight() {
-        val height = view.lineHeight * maxLines.coerceAtLeast(1)
+        val height = windowHeight()
         if (view.maxHeight != height) view.setMaxHeight(height)
     }
+
+    /** The window's height, as on the display: [maxLines] lines, but no taller than [maxHeight]. */
+    private fun windowHeight(): Int =
+        DisplayMath.verticalViewportHeight(view.lineHeight.toFloat(), maxLines, maxHeight)
+
+    /** The lines that fit into the window's height, and at least one. */
+    private fun linesThatFit(): Int =
+        (windowHeight() / view.lineHeight.coerceAtLeast(1)).coerceAtLeast(1)
 
     /**
      * A line's height is only final once the text has been laid out with its font. If it
@@ -136,7 +158,7 @@ class TextScroller(private val view: TextView) {
      * during a layout pass does not reliably cause another one.
      */
     private fun correctHeightLater() {
-        if (view.maxHeight == view.lineHeight * maxLines.coerceAtLeast(1)) return
+        if (view.maxHeight == windowHeight()) return
         view.post {
             if (active && vertical) limitHeight()
         }
