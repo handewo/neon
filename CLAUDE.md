@@ -45,7 +45,10 @@ Notes:
    - Horizontal mode: `translationX` from screen width to `-textWidth`. Line breaks cannot be shown on one line, so `onCreate` turns them into spaces.
    - Vertical mode: text is measured with `StaticLayout`; `maxLine` sets the height of the scrolling viewport (number of visible lines), and the full text scrolls through it via `translationY`. Line breaks are kept, and long lines wrap to the screen width.
    - `LinearInterpolator`, `INFINITE`/`RESTART`.
-   - The animator is paused in `onStop`, resumed in `onStart` and canceled in `onDestroy`. It never ends on its own, and the framework holds a running animator, so without the cancel every display screen would leak.
+   - The animator is paused in `onStop`, resumed in `onStart` (unless a tap stopped the text) and canceled in `onDestroy`. It never ends on its own, and the framework holds a running animator, so without the cancel every display screen would leak.
+   - **A tap anywhere on the display stops the walking text, and the next tap lets it walk on from where it stopped** (`onDisplayTap()`, the flag `stoppedByTap`). It stays stopped through `onStop` and `onStart` until the next tap. A swipe is not a tap and does nothing. A display that Android recreates starts afresh, walking.
+   - The root of `activity_display.xml` is `DisplayView`: it reports a click for a tap but not for a swipe, measures its content as wide as the text the way a `HorizontalScrollView` does, and never scrolls. **Do not put a scroll view there.** The root used to be a `HorizontalScrollView`, which scrolled and flung with the finger; its scroll offset then shifted every later pass, so after a swipe to the left only the end of the text was shown (issue #7).
+   - In vertical mode `display_constraint` is the band of visible lines: `startScrolling()` cuts it to the viewport height and centers it, and the text view, as tall as its lines, scrolls through it. The text view has to ask for a layout itself after its size is set (`requestLayout()`). ConstraintLayout 2.0.1 ignores the new size of a child that does not, and the view then stays as high as the band, so only its first lines are ever drawn.
    - `TextScroller`, which makes the editor's text box scroll, moves its text by the same rules because it uses the same `DisplayMath`: same duration for a speed, same start and end. It is laid out separately from the display, so a change to the display's motion must be made there too.
 4. The editor's overflow menu has **About**, which starts `AboutActivity` (`About.kt`): a static page showing the installed version (`versionName` and `versionCode`), the MIT license text, and links to GitHub, F-Droid and the issue tracker. Each link is handed to the browser with `ACTION_VIEW`; the app itself never opens a network connection.
 5. `Status.kt` contains the Room `EditorStatus` entity, DAO, database, and migrations. There is only **one row, with `id = 1`**.
@@ -115,8 +118,9 @@ app/src/main/java/com/github/handewo/neon/
   EditorRestoreState.kt Which stored settings may still be applied, and when saving is allowed
   History.kt            The history: entry, DAO, HistoryStore (dedupe and capacity), HistoryStyle
   HistoryActivity.kt    Lists the history; an entry picked there goes back to the editor
-  Display.kt            Fullscreen scrolling activity, cutout/orientation/insets, animation
+  Display.kt            Fullscreen scrolling activity, cutout/orientation/insets, animation, tap to stop
   DisplayMath.kt        Scroll math: duration, viewport height, offsets
+  DisplayView.kt        The display's root: the whole text in the layout, no scrolling, a tap is not a swipe
   NeonApplication.kt    Application-scoped coroutine that DB saves run on
   TextScroller.kt      Makes the editor's text box scroll its own text, by the same rules as the display
   Status.kt             Room entity, DAO, database, and migrations
@@ -138,7 +142,7 @@ app/src/main/res/
   layout/activity_editor.xml    Editor screen: the scrolling page, with the floating Display button above it (a <merge> root)
   drawable/ic_history.xml       Icon of the History button
   drawable/ic_play.xml          Icon of the Display button
-  layout/activity_display.xml   Fullscreen HorizontalScrollView + ConstraintLayout
+  layout/activity_display.xml   Fullscreen DisplayView + ConstraintLayout
   menu/editor_menu.xml          Editor overflow menu (About)
   menu/history_menu.xml         History overflow menu (Clear history)
   values/strings.xml            English strings, plus everything marked translatable="false"
@@ -179,8 +183,8 @@ gradle/libs.versions.toml       Version catalog
 These are existing weaknesses; avoid making them worse and fix them when touching the relevant code:
 
 1. **Save is still best-effort.** State is written from `onPause` on `NeonApplication.applicationScope`, so it survives the activity being destroyed, but it can be lost if the process is killed before the write lands. The save and the restore that follows a recreate are not ordered against each other either; in theory a recreate within a few milliseconds of `onPause` could read the previous state. Consider DataStore or synchronous writes if durability becomes important.
-2. **Test coverage is thin.** `DisplayMathTest`, `EditorRestoreStateTest`, `HistoryEntryTest`, `HistoryStyleTest` and `ColorPickerTest` cover the scroll math, the restore/save rules, the history's comparisons and drawing rules and the color picker's tick and outline rules; that logic is kept free of Android dependencies so it stays testable on the host. `ExampleUnitTest` and `ExampleInstrumentedTest` are still templates, and nothing exercises the activity lifecycles, the migrations, cutout handling, how line breaks render, the text box's live scrolling, the history screen, or the color picker's dialog and grid.
+2. **Test coverage is thin.** `DisplayMathTest`, `EditorRestoreStateTest`, `HistoryEntryTest`, `HistoryStyleTest` and `ColorPickerTest` cover the scroll math, the restore/save rules, the history's comparisons and drawing rules and the color picker's tick and outline rules; that logic is kept free of Android dependencies so it stays testable on the host. `ExampleUnitTest` and `ExampleInstrumentedTest` are still templates, and nothing exercises the activity lifecycles, the migrations, cutout handling, how line breaks render, the text box's live scrolling, the display's taps and swipes, the history screen, or the color picker's dialog and grid.
 3. **Compose dependencies are unused.** The Compose BOM/UI dependencies and `ui/theme` files are template leftovers; do not build new screens with them unless explicitly requested.
 4. **Hand-written migrations need verification.** When adding migrations, test upgrading from an older schema, keep SQL defaults compatible with Room's schema validation, and write booleans as `0`/`1`: the SQLite on API 28 and 29 (3.22) has no boolean constants and would store `false` as the text `'false'`. No schema is exported (`room.schemaLocation` is not set), so `MigrationTestHelper` cannot be used until one is.
 5. **`ConstraintLayout` is not declared explicitly.** It is used in `activity_display.xml` but arrives transitively (via Material). If you refactor dependencies, add it explicitly to the version catalog/module.
-6. **Do not put `android:inputType` on `display_text`, and keep `setSingleLine(!verticalMode)` in `updateEditorMode()`.** `android:inputType="text"` makes a view single-line: line breaks are drawn as spaces (`SingleLineTransformationMethod`) and the keyboard offers no Enter key. This is why vertical mode could not show line breaks. The editor starts single-line from the XML and `updateEditorMode()` switches it; the display view has no input type at all.
+6. **Do not put `android:inputType` on `display_text`, and keep `setSingleLine(!verticalMode)` in `updateEditorMode()`.** `android:inputType="text"` makes a view single-line: line breaks are drawn as spaces (`SingleLineTransformationMethod`) and the keyboard offers no Enter key. This is why vertical mode could not show line breaks. The editor starts single-line from the XML and `updateEditorMode()` switches it; the display's text view has no input type at all.

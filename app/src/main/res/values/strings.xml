@@ -3,6 +3,7 @@
     <string name="editor_text_hint">Enter text to display</string>
     <string name="display_button_name">Display</string>
     <string name="default_text">Hello</string>
+    <string name="display_tap_description">Tap to pause the text or resume it</string>
     <string name="font_size">Font size</string>
     <string name="font_color">Font color</string>
     <string name="speed">Speed</string>

@@ -8,7 +8,6 @@ import android.os.Bundle
 import android.text.StaticLayout
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.animation.LinearInterpolator
@@ -24,7 +23,7 @@ import com.google.android.material.textview.MaterialTextView
 
 class DisplayActivity : AppCompatActivity() {
     private lateinit var contentRoot: FrameLayout
-    private lateinit var displayView: View
+    private lateinit var displayView: DisplayView
     private lateinit var displayText: MaterialTextView
     private lateinit var displayConstraint: ConstraintLayout
     private lateinit var neonText: String
@@ -35,6 +34,11 @@ class DisplayActivity : AppCompatActivity() {
     private var animationStarted = false
     /** The infinite scroll animation. It never ends on its own, so the activity stops it. */
     private var scrollAnimation: ObjectAnimator? = null
+    /**
+     * Whether a tap stopped the text. It then stays where it is until the next tap, leaving the
+     * display and coming back included.
+     */
+    private var stoppedByTap = false
 
     @SuppressLint("SourceLockedOrientationActivity")
     private fun setOrientation(o: Int) {
@@ -51,9 +55,13 @@ class DisplayActivity : AppCompatActivity() {
         setContentView(R.layout.activity_display)
 
         contentRoot = window.decorView.findViewById(android.R.id.content)
-        displayView = findViewById(R.id.display_scroll)
+        displayView = findViewById(R.id.display_view)
         displayText = findViewById(R.id.display_text)
         displayConstraint = findViewById(R.id.display_constraint)
+
+        // A tap anywhere on the display stops the walking text, and the next tap lets it walk on
+        // (issue #7). A swipe is not a tap: the view tells them apart.
+        displayView.setOnClickListener { onDisplayTap() }
 
         val cutoutMode = intent.getBooleanExtra("CUTOUT", false)
         neonText = intent.getStringExtra("NEON_TEXT") ?: getString(R.string.default_text)
@@ -136,7 +144,8 @@ class DisplayActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
-        scrollAnimation?.resume()
+        // A tap may have stopped the text on purpose. Coming back to the display does not undo that.
+        if (!stoppedByTap) scrollAnimation?.resume()
     }
 
     override fun onStop() {
@@ -152,6 +161,17 @@ class DisplayActivity : AppCompatActivity() {
         scrollAnimation?.cancel()
         scrollAnimation = null
         super.onDestroy()
+    }
+
+    /** A tap on the display stops the walking text; the next tap lets it walk on from where it stopped. */
+    private fun onDisplayTap() {
+        val animation = scrollAnimation ?: return
+        stoppedByTap = !stoppedByTap
+        // Vertical mode starts its animation a layout pass later. A tap before that is remembered
+        // by `stoppedByTap` and honored when the animation starts.
+        if (animation.isStarted) {
+            if (stoppedByTap) animation.pause() else animation.resume()
+        }
     }
 
     private fun startScrolling() {
@@ -173,15 +193,21 @@ class DisplayActivity : AppCompatActivity() {
             val viewportHeight =
                 DisplayMath.verticalViewportHeight(lineHeight, maxLine, availableHeight)
 
-            (displayView.layoutParams as FrameLayout.LayoutParams).apply {
+            // Only the visible lines are seen: the constraint layout is the band they scroll
+            // through, cut to that height and centered on the screen.
+            (displayConstraint.layoutParams as FrameLayout.LayoutParams).apply {
+                width = ViewGroup.LayoutParams.MATCH_PARENT
                 height = viewportHeight
                 gravity = Gravity.CENTER_VERTICAL
             }
-            displayView.requestLayout()
+            displayConstraint.requestLayout()
 
-            displayConstraint.layoutParams.width = ViewGroup.LayoutParams.MATCH_PARENT
             displayText.layoutParams.width = availableWidth
             displayText.layoutParams.height = textHeight.toInt()
+            // A constraint layout honors a new size only for a child that asks to be laid out.
+            // Without this the text view stays as high as the band, and only its first lines are
+            // ever drawn.
+            displayText.requestLayout()
 
             if (!DisplayMath.needsVerticalScroll(textHeight, viewportHeight)) {
                 animationStarted = true
@@ -215,11 +241,17 @@ class DisplayActivity : AppCompatActivity() {
         animationStarted = true
 
         if (verticalMode) {
-            // Start after the new viewport size has been laid out.
-            displayView.doOnLayout { animation.start() }
+            // Start after the band has been laid out at its new height.
+            displayConstraint.doOnLayout { startAnimation(animation) }
         } else {
-            animation.start()
+            startAnimation(animation)
         }
+    }
+
+    /** Starts the scroll animation, and stops it at once if a tap stopped the text before it existed. */
+    private fun startAnimation(animation: ObjectAnimator) {
+        animation.start()
+        if (stoppedByTap) animation.pause()
     }
 
     private fun getTextHeight(text: String, width: Int): Float {
