@@ -40,10 +40,11 @@ class HistoryEntryTest {
             entry.copy(cutout = false),
             entry.copy(shadow = 31f),
             entry.copy(orientation = 2),
-            entry.copy(verticalMode = true)
+            entry.copy(verticalMode = true),
+            entry.copy(forceScroll = true)
         )
         // One different value per setting the editor has.
-        assertEquals(9, others.size)
+        assertEquals(10, others.size)
         others.forEach { other ->
             assertFalse("differing in ${other}", entry.showsTheSameAs(other))
             assertFalse(other.showsTheSameAs(entry))
@@ -72,6 +73,7 @@ class HistoryEntryTest {
         assertEquals(entry.shadow, status.shadow, 0f)
         assertEquals(entry.orientation, status.orientation)
         assertEquals(entry.verticalMode, status.verticalMode)
+        assertEquals(entry.forceScroll, status.forceScroll)
         assertTrue(entry.showsTheSameAs(status.toHistoryEntry()))
     }
 }

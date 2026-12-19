@@ -20,6 +20,14 @@ data class EditorStatus(
     val shadow: Float,
     val orientation: Int,
     val verticalMode: Boolean,
+    /** Whether the text scrolls even where it would fit the screen. */
+    val forceScroll: Boolean = false,
+    /**
+     * Whether the editor's text box shows the text the way the display will: in its size, its
+     * colors and its scrolling. It is an editor setting only: neither the display nor the
+     * history has it.
+     */
+    val preview: Boolean = true,
     /**
      * No longer used: the "Max line number" setting is gone, and the number of lines comes
      * from the text. The column stays in the database, so the entity has to have the field.
@@ -45,6 +53,7 @@ fun Intent.putStatus(status: EditorStatus) {
     putExtra("SHADOW", status.shadow)
     putExtra("ORIENTATION", status.orientation)
     putExtra("VERTICAL_MODE", status.verticalMode)
+    putExtra("FORCE_SCROLL", status.forceScroll)
 }
 
 /** The configuration in those extras, or null when the Intent carries none. */
@@ -60,7 +69,8 @@ fun Intent.getStatus(): EditorStatus? {
         cutout = getBooleanExtra("CUTOUT", false),
         shadow = getFloatExtra("SHADOW", 30f),
         orientation = getIntExtra("ORIENTATION", 0),
-        verticalMode = getBooleanExtra("VERTICAL_MODE", false)
+        verticalMode = getBooleanExtra("VERTICAL_MODE", false),
+        forceScroll = getBooleanExtra("FORCE_SCROLL", false)
     )
 }
 
@@ -74,7 +84,7 @@ interface EditorStatusDao {
     suspend fun getLastStatus(): EditorStatus?
 }
 
-@Database(entities = [EditorStatus::class, HistoryEntry::class], version = 7)
+@Database(entities = [EditorStatus::class, HistoryEntry::class], version = 8)
 abstract class AppDatabase : androidx.room.RoomDatabase() {
     abstract fun editorStatusDao(): EditorStatusDao
     abstract fun historyDao(): HistoryDao
@@ -95,6 +105,7 @@ abstract class AppDatabase : androidx.room.RoomDatabase() {
                     .addMigrations(MIGRATION_4_5)
                     .addMigrations(MIGRATION_5_6)
                     .addMigrations(MIGRATION_6_7)
+                    .addMigrations(MIGRATION_7_8)
                     .build()
                 INSTANCE = instance
                 instance
@@ -154,5 +165,14 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
                 "`maxLine` INTEGER NOT NULL, " +
                 "`shownAt` INTEGER NOT NULL)"
         )
+    }
+}
+
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE editor_status ADD COLUMN forceScroll INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE history ADD COLUMN forceScroll INTEGER NOT NULL DEFAULT 0")
+        // On, as the text box always was the preview before the switch existed.
+        db.execSQL("ALTER TABLE editor_status ADD COLUMN preview INTEGER NOT NULL DEFAULT 1")
     }
 }

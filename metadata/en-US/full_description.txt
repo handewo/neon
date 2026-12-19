@@ -7,8 +7,9 @@ Features:
 <li>Customize color of font and background, and the scrolling speed.</li>
 <li>Adjust the glow of the text.</li>
 <li>Scroll horizontally or vertically, with multi-line text in vertical mode.</li>
-<li>See the text scroll live while you adjust the settings.</li>
+<li>See the text scroll live while you adjust the settings, or turn "Live preview" off to type a long text at a comfortable size.</li>
 <li>Stop the text with a tap on the display, and let it go on with another.</li>
+<li>Text that fits stands still, or scrolls anyway with "Force scroll".</li>
 <li>Keep a history of the last 100 texts you put on display, with their style, and bring any of them back.</li>
 <li>Lock the screen orientation.</li>
 </ul>

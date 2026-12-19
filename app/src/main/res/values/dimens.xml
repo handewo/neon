@@ -17,4 +17,8 @@
     <dimen name="color_swatch_max">56dp</dimen>
     <!-- Line around swatches that are nearly white or nearly black. -->
     <dimen name="color_swatch_outline">1dp</dimen>
+
+    <!-- Text size of the editor's text box while its "Live preview" switch is off. The preview puts
+         the display's font size on the box itself. -->
+    <dimen name="editor_text_size">18sp</dimen>
 </resources>

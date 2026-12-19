@@ -27,13 +27,46 @@
             android:maxLines="1"
             android:scrollHorizontally="true"
             android:text="@string/default_text"
-            android:textSize="60sp"
-            android:layout_marginBottom="15dp"/>
+            android:textSize="@dimen/editor_text_size"
+            android:layout_marginBottom="5dp"/>
+
+        <!-- On: the text box shows the text as the display will, in its size and colors, and scrolls
+             it. Off: a plain editor at a comfortable size, to type long texts by. -->
+        <LinearLayout
+            android:id="@+id/linear_preview_wrapper"
+            style="?android:attr/switchStyle"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_below="@id/editor_text"
+            android:layout_centerHorizontal="true"
+            android:layout_marginVertical="5dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="13dp"
+                android:layout_marginEnd="16dp"
+                android:text="@string/preview"
+                android:textColor="?android:attr/colorPrimaryDark"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <!-- On, as the preview is on until the user switches it off. -->
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/preview_switch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:layout_gravity="end"
+                android:checked="true"/>
+        </LinearLayout>
         <LinearLayout
             android:id="@+id/seekbarWrapper"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_below="@id/editor_text"
+            android:layout_below="@id/linear_preview_wrapper"
             android:gravity="center_vertical"
             android:orientation="vertical">
         <LinearLayout
@@ -247,13 +280,44 @@
                 android:layout_marginEnd="10dp"
                 android:layout_gravity="end"/>
         </LinearLayout>
+
+        <!-- Off: text that fits stands still. On: it walks anyway, in both modes. -->
+        <LinearLayout
+            android:id="@+id/linear_force_scroll_wrapper"
+            style="?android:attr/switchStyle"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_below="@id/linear_vertical_wrapper"
+            android:layout_centerHorizontal="true"
+            android:layout_marginVertical="5dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="13dp"
+                android:layout_marginEnd="16dp"
+                android:text="@string/force_scroll"
+                android:textColor="?android:attr/colorPrimaryDark"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/force_scroll_switch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:layout_gravity="end"/>
+        </LinearLayout>
+
         <!-- What went on display before comes back from here. -->
         <Button
             android:id="@+id/history_button"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_below="@id/linear_vertical_wrapper"
+            android:layout_below="@id/linear_force_scroll_wrapper"
             android:layout_centerHorizontal="true"
             android:text="@string/history_title"
             app:icon="@drawable/ic_history"

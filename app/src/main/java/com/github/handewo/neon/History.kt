@@ -25,6 +25,8 @@ data class HistoryEntry(
     val shadow: Float,
     val orientation: Int,
     val verticalMode: Boolean,
+    /** Whether the text scrolled even where it would have fit the screen. */
+    val forceScroll: Boolean = false,
     /**
      * No longer used: the "Max line number" setting is gone, and the number of lines comes
      * from the text. The column stays in the database, so the entity has to have the field.
@@ -46,7 +48,8 @@ data class HistoryEntry(
             cutout == other.cutout &&
             shadow == other.shadow &&
             orientation == other.orientation &&
-            verticalMode == other.verticalMode
+            verticalMode == other.verticalMode &&
+            forceScroll == other.forceScroll
 }
 
 /** The editor's configuration of this entry. */
@@ -60,7 +63,8 @@ fun HistoryEntry.toStatus() = EditorStatus(
     cutout = cutout,
     shadow = shadow,
     orientation = orientation,
-    verticalMode = verticalMode
+    verticalMode = verticalMode,
+    forceScroll = forceScroll
 )
 
 /** The history's copy of an editor configuration. */
@@ -73,7 +77,8 @@ fun EditorStatus.toHistoryEntry() = HistoryEntry(
     cutout = cutout,
     shadow = shadow,
     orientation = orientation,
-    verticalMode = verticalMode
+    verticalMode = verticalMode,
+    forceScroll = forceScroll
 )
 
 @Dao
@@ -129,8 +134,8 @@ object HistoryStyle {
     const val MAX_LINES = 3
 
     /**
-     * The lines an entry is drawn on: one, or for a vertical entry, whose text scrolls
-     * through a window as tall as its own lines, up to [MAX_LINES].
+     * The lines an entry is drawn on: one, or for a vertical entry, whose text is seen
+     * several lines at a time on the display, up to [MAX_LINES].
      */
     fun lines(entry: HistoryEntry): Int = if (entry.verticalMode) MAX_LINES else 1
 

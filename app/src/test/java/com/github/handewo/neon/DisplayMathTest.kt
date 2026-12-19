@@ -22,43 +22,42 @@ class DisplayMathTest {
     }
 
     @Test
-    fun viewportIsAsHighAsTheLinesOfTheText() {
-        assertEquals(300, DisplayMath.verticalViewportHeight(100f, 3, 1_000))
-        assertEquals(100, DisplayMath.verticalViewportHeight(100f, 1, 1_000))
-        assertEquals(
-            400,
-            DisplayMath.verticalViewportHeight(100f, DisplayMath.lineCount("one\ntwo\nthree\nfour"), 1_000)
-        )
-    }
-
-    @Test
-    fun aTextHasOneMoreLineThanLineBreaks() {
-        assertEquals(1, DisplayMath.lineCount(""))
-        assertEquals(1, DisplayMath.lineCount("Hello world"))
-        assertEquals(2, DisplayMath.lineCount("one\ntwo"))
-        assertEquals(4, DisplayMath.lineCount("one\ntwo\nthree\nfour"))
-    }
-
-    @Test
-    fun anEmptyLineIsALineAndOtherBreaksCountToo() {
-        assertEquals(3, DisplayMath.lineCount("one\n\nthree"))
-        assertEquals(3, DisplayMath.lineCount("\n\n"))
-        assertEquals(2, DisplayMath.lineCount("one\n"))
-        assertEquals(2, DisplayMath.lineCount("one\r\ntwo"))
-        assertEquals(2, DisplayMath.lineCount("第一行\n第二行"))
+    fun viewportIsAsTallAsTheText() {
+        assertEquals(300, DisplayMath.verticalViewportHeight(300f, 1_000))
+        assertEquals(100, DisplayMath.verticalViewportHeight(100f, 1_000))
+        // A view is not laid out in fractions of a pixel.
+        assertEquals(300, DisplayMath.verticalViewportHeight(300.9f, 1_000))
     }
 
     @Test
     fun viewportNeverExceedsAvailableHeight() {
-        assertEquals(1_000, DisplayMath.verticalViewportHeight(100f, 30, 1_000))
+        // More lines than fit on the screen: the viewport is the whole screen.
+        assertEquals(1_000, DisplayMath.verticalViewportHeight(3_000f, 1_000))
+    }
+
+    @Test
+    fun underForceScrollTheViewportIsTheWholeScreen() {
+        // A text that would fit its own height crosses the screen instead, bottom edge to top.
+        assertEquals(1_000, DisplayMath.verticalViewportHeight(300f, 1_000, forceScroll = true))
+        assertEquals(1_000, DisplayMath.verticalViewportHeight(3_000f, 1_000, forceScroll = true))
+        assertEquals(0, DisplayMath.verticalViewportHeight(300f, 0, forceScroll = true))
     }
 
     @Test
     fun viewportHandlesDegenerateInputs() {
-        assertEquals(0, DisplayMath.verticalViewportHeight(100f, 3, 0))
-        assertEquals(0, DisplayMath.verticalViewportHeight(100f, 3, -10))
-        assertEquals(1, DisplayMath.verticalViewportHeight(0f, 3, 1_000))
-        assertEquals(100, DisplayMath.verticalViewportHeight(100f, 0, 1_000))
+        assertEquals(0, DisplayMath.verticalViewportHeight(300f, 0))
+        assertEquals(0, DisplayMath.verticalViewportHeight(300f, -10))
+        assertEquals(1, DisplayMath.verticalViewportHeight(0f, 1_000))
+        assertEquals(1, DisplayMath.verticalViewportHeight(-10f, 1_000))
+    }
+
+    @Test
+    fun textWalksWhereItDoesNotFitAndEverywhereWhenForced() {
+        // Text that fits stands still.
+        assertFalse(DisplayMath.scrolls(doesNotFit = false, forceScroll = false))
+        assertTrue(DisplayMath.scrolls(doesNotFit = true, forceScroll = false))
+        assertTrue(DisplayMath.scrolls(doesNotFit = false, forceScroll = true))
+        assertTrue(DisplayMath.scrolls(doesNotFit = true, forceScroll = true))
     }
 
     @Test

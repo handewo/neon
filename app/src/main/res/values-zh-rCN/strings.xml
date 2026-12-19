@@ -22,6 +22,8 @@
     <string name="reverse_portrait">竖屏（翻转）</string>
     <string name="reverse_landscape">横屏（翻转）</string>
     <string name="vertical">上下滚动</string>
+    <string name="force_scroll">强制滚动</string>
+    <string name="preview">实时预览</string>
     <string name="about_title">关于</string>
     <string name="about_version">版本 %1$s（%2$s）</string>
     <string name="about_description">一个在全屏上滚动显示文字的简单应用，类似霓虹灯。无广告、可离线使用，而且不需要任何权限。</string>
@@ -38,5 +40,6 @@
     <string name="history_clear_confirm">清空</string>
     <string name="history_caption">字号 %1$d · 速度 %2$d</string>
     <string name="history_caption_cutout">挖孔</string>
+    <string name="history_caption_force_scroll">强制滚动</string>
     <string name="history_caption_vertical">纵向</string>
 </resources>

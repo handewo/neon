@@ -21,28 +21,23 @@ object DisplayMath {
             .coerceIn(MIN_DURATION_MS, MAX_DURATION_MS)
 
     /**
-     * The lines of a text: one more than its line breaks, so that a text without
-     * any has one line, and an empty line is a line too.
+     * Height of the vertical scrolling viewport, in pixels: as tall as the text,
+     * [textHeight], where a line that wraps counts for every line it takes, but
+     * never taller than the available screen height.
      *
-     * This is how many lines the vertical viewport shows at once. A line that
-     * wraps on the screen still counts as one, so a wrapped text is taller than
-     * its viewport and scrolls through it.
-     */
-    fun lineCount(text: CharSequence): Int = text.count { it == '\n' } + 1
-
-    /**
-     * Height of the vertical scrolling viewport, in pixels.
-     *
-     * [lines] is the number of lines visible at once. The viewport never
-     * exceeds the available screen height.
+     * Under [forceScroll] the viewport is the whole screen instead, so that a text
+     * that would fit walks from the bottom edge of the screen to its top edge.
+     * Only the display asks for that: the editor's preview keeps a box as tall as
+     * the text, whatever Force scroll says.
      */
     fun verticalViewportHeight(
-        lineHeight: Float,
-        lines: Int,
-        availableHeight: Int
+        textHeight: Float,
+        availableHeight: Int,
+        forceScroll: Boolean = false
     ): Int {
         if (availableHeight <= 0) return 0
-        return (lineHeight * lines.coerceAtLeast(1)).toInt().coerceIn(1, availableHeight)
+        if (forceScroll) return availableHeight
+        return textHeight.toInt().coerceIn(1, availableHeight)
     }
 
     fun needsVerticalScroll(textHeight: Float, viewportHeight: Int): Boolean =
@@ -50,6 +45,12 @@ object DisplayMath {
 
     fun needsHorizontalScroll(textWidth: Float, availableWidth: Int): Boolean =
         textWidth > availableWidth
+
+    /**
+     * Whether the text walks. It has to where it does not fit; [forceScroll] makes
+     * it walk where it would fit too.
+     */
+    fun scrolls(doesNotFit: Boolean, forceScroll: Boolean): Boolean = doesNotFit || forceScroll
 
     /**
      * Text is vertically centered inside the viewport, so these offsets move

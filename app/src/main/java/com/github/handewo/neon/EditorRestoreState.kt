@@ -10,7 +10,9 @@ enum class EditorField {
     CUTOUT,
     SHADOW,
     ORIENTATION,
-    VERTICAL_MODE
+    VERTICAL_MODE,
+    FORCE_SCROLL,
+    PREVIEW
 }
 
 /**

@@ -95,6 +95,7 @@ class HistoryActivity : AppCompatActivity() {
     private fun caption(entry: HistoryEntry): String {
         val parts = mutableListOf(getString(R.string.history_caption, entry.fontSize, entry.speed))
         if (entry.verticalMode) parts += getString(R.string.history_caption_vertical)
+        if (entry.forceScroll) parts += getString(R.string.history_caption_force_scroll)
         val orientationLabels = resources.getStringArray(R.array.orientation_options)
         if (entry.orientation in 1..orientationLabels.lastIndex) parts += orientationLabels[entry.orientation]
         if (entry.cutout) parts += getString(R.string.history_caption_cutout)

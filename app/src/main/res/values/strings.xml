@@ -21,6 +21,8 @@
     <string name="reverse_portrait">Reverse portrait</string>
     <string name="reverse_landscape">Reverse landscape</string>
     <string name="vertical">Vertical scroll</string>
+    <string name="force_scroll">Force scroll</string>
+    <string name="preview">Live preview</string>
     <string name="about_title">About</string>
     <string name="about_version">Version %1$s (%2$s)</string>
     <string name="about_description">A simple app that scrolls text on the full screen, like a neon sign. Ad-free, offline, and needs no permissions.</string>
@@ -37,6 +39,7 @@
     <string name="history_clear_confirm">Clear</string>
     <string name="history_caption">%1$d sp · speed %2$d</string>
     <string name="history_caption_cutout">cutout</string>
+    <string name="history_caption_force_scroll">force scroll</string>
     <string name="history_caption_vertical">vertical</string>
     <string name="about_fdroid_label" translatable="false">F-Droid</string>
     <string name="about_url_source" translatable="false">https://github.com/handewo/neon</string>

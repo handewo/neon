@@ -2,6 +2,8 @@ package com.github.handewo.neon
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -38,8 +40,6 @@ class EditorActivity : AppCompatActivity() {
         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
         override fun afterTextChanged(s: Editable?) {
             restoreState.onEdited(EditorField.TEXT)
-            // The text's lines are the lines the vertical window shows.
-            updateScroller()
         }
     }
 
@@ -56,6 +56,8 @@ class EditorActivity : AppCompatActivity() {
     private lateinit var shadowSeekBar: Slider
     private lateinit var cutoutSwitch: SwitchMaterial
     private lateinit var verticalSwitch: SwitchMaterial
+    private lateinit var forceScrollSwitch: SwitchMaterial
+    private lateinit var previewSwitch: SwitchMaterial
     private lateinit var orientationMenu: MaterialAutoCompleteTextView
     private lateinit var historyStore: HistoryStore
 
@@ -69,11 +71,19 @@ class EditorActivity : AppCompatActivity() {
     private var speed: Long = 200
     private var cutout: Boolean = false
     private var verticalMode: Boolean = false
+    private var forceScroll: Boolean = false
+    /** Whether the text box is the display's preview, or a plain editor at a comfortable size. */
+    private var preview: Boolean = true
+    /** How the text box looks as a plain editor, read from it before the preview's colors go on. */
+    private lateinit var editorTextColors: ColorStateList
+    private var editorBackground: Drawable? = null
     private var shadow = 30f
     private var orientation = 0
 
 
+    /** The display's color and glow go on the text box only while it is the preview. */
     private fun updateEditorFontColor() {
+        if (!preview) return
         editText?.setTextColor(fontColor)
         editText?.setShadowLayer(
             shadow,
@@ -84,7 +94,13 @@ class EditorActivity : AppCompatActivity() {
     }
 
     private fun updateEditorBgColor() {
+        if (!preview) return
         editText?.setBackgroundColor(bgColor)
+    }
+
+    /** The display's font size goes on the text box only while it is the preview. */
+    private fun updateEditorTextSize() {
+        if (preview) editText?.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat())
     }
 
     private fun updateEditorMode() {
@@ -96,13 +112,38 @@ class EditorActivity : AppCompatActivity() {
         textScroller?.refresh()
     }
 
-    /** Keeps the scrolling of the text box in step with the settings and the text. */
+    /** Keeps the text box's preview in step with the settings. */
     private fun updateScroller() {
         val scroller = textScroller ?: return
         scroller.speed = speed
         scroller.vertical = verticalMode
-        // In vertical mode the display shows as many lines as the text has.
-        scroller.maxLines = DisplayMath.lineCount(editText?.text ?: "")
+        scroller.forceScroll = forceScroll
+        // The box shows the scrolling while it is the preview and is not being edited in.
+        scroller.active = preview && editText?.hasFocus() != true
+    }
+
+    /**
+     * Puts the preview switch's state on the text box: the display's size, colors and scrolling,
+     * or a plain editor. Long texts are typed more easily in the latter, whatever the font size
+     * the display will use.
+     */
+    private fun showPreview(value: Boolean) {
+        preview = value
+        previewSwitch.isChecked = value
+        if (value) {
+            updateEditorTextSize()
+            updateEditorFontColor()
+            updateEditorBgColor()
+        } else {
+            editText?.let { editor ->
+                editor.setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.editor_text_size))
+                editor.setTextColor(editorTextColors)
+                // A shadow of no radius is no glow.
+                editor.setShadowLayer(0f, 0f, 0f, 0)
+                editor.background = editorBackground
+            }
+        }
+        updateScroller()
     }
 
     /** Leaves the text box: the keyboard goes away, and the box shows the scrolling instead. */
@@ -128,7 +169,7 @@ class EditorActivity : AppCompatActivity() {
 
     private fun showFontSize(value: Float) {
         fontSize = value.toInt()
-        editText?.setTextSize(TypedValue.COMPLEX_UNIT_SP, value)
+        updateEditorTextSize()
         fontSizeSeekBar.value = value
     }
 
@@ -158,6 +199,11 @@ class EditorActivity : AppCompatActivity() {
         verticalSwitch.isChecked = value
     }
 
+    private fun showForceScroll(value: Boolean) {
+        forceScroll = value
+        forceScrollSwitch.isChecked = value
+    }
+
     /** A stored value is limited to what its slider can show. */
     private fun withinSlider(value: Int, slider: Slider): Float =
         value.toFloat().coerceIn(slider.valueFrom, slider.valueTo)
@@ -183,6 +229,7 @@ class EditorActivity : AppCompatActivity() {
             showOrientation(status.orientation)
             showCutout(status.cutout)
             showVerticalMode(status.verticalMode)
+            showForceScroll(status.forceScroll)
             fontColor = status.fontColor
             bgColor = status.bgColor
         }
@@ -204,7 +251,9 @@ class EditorActivity : AppCompatActivity() {
         cutout = cutout,
         shadow = shadow,
         orientation = orientation,
-        verticalMode = verticalMode
+        verticalMode = verticalMode,
+        forceScroll = forceScroll,
+        preview = preview
     )
 
     private fun saveEditorStatus() {
@@ -234,21 +283,35 @@ class EditorActivity : AppCompatActivity() {
         val bgColorButton = findViewById<Button>(R.id.background_color_button)
         cutoutSwitch = findViewById(R.id.cutout_switch)
         verticalSwitch = findViewById(R.id.vertical_switch)
+        forceScrollSwitch = findViewById(R.id.force_scroll_switch)
+        previewSwitch = findViewById(R.id.preview_switch)
         shadowSeekBar = findViewById(R.id.shadow_seekbar)
         orientationMenu = findViewById(R.id.orientation_view)
         val database = AppDatabase.getDatabase(applicationContext)
         editorStatusDao = database.editorStatusDao()
         historyStore = HistoryStore(database.historyDao())
-        // Out of the text box, its text is a live preview of the scrolling; inside it, the
-        // box is an ordinary editor.
+        // What the box looks like as a plain editor, before the preview's colors go on it.
+        editText?.let { editor ->
+            editorTextColors = editor.textColors ?: ColorStateList.valueOf(editor.currentTextColor)
+            editorBackground = editor.background
+        }
+        // Out of the text box and while "Live preview" is on, its text is a live preview of the
+        // display: in its size, its colors and its scrolling. Inside it, the box is an ordinary
+        // editor. With the preview off, it is one at a comfortable size, whatever the font size
+        // the display will use.
         editText?.let { editor ->
             val scroller = TextScroller(editor)
             textScroller = scroller
             editor.onFocusChangeListener = View.OnFocusChangeListener { _, hasFocus ->
-                scroller.active = !hasFocus
+                scroller.active = preview && !hasFocus
             }
-            scroller.active = !editor.hasFocus()
         }
+        // The box is the preview by default, and shows what the display will from the first
+        // launch on.
+        updateEditorTextSize()
+        updateEditorFontColor()
+        updateEditorBgColor()
+        updateScroller()
         // Restore editor status. The restore is never canceled: it skips only the
         // settings the user has already changed on this instance (see EditorRestoreState).
         lifecycleScope.launch {
@@ -266,6 +329,8 @@ class EditorActivity : AppCompatActivity() {
                     restore(EditorField.ORIENTATION) { showOrientation(lastStatus.orientation) }
                     restore(EditorField.CUTOUT) { showCutout(lastStatus.cutout) }
                     restore(EditorField.VERTICAL_MODE) { showVerticalMode(lastStatus.verticalMode) }
+                    restore(EditorField.FORCE_SCROLL) { showForceScroll(lastStatus.forceScroll) }
+                    restore(EditorField.PREVIEW) { showPreview(lastStatus.preview) }
                     restore(EditorField.FONT_COLOR) { fontColor = lastStatus.fontColor }
                     restore(EditorField.BG_COLOR) { bgColor = lastStatus.bgColor }
                 }
@@ -328,11 +393,25 @@ class EditorActivity : AppCompatActivity() {
             updateScroller()
         }
 
+        forceScrollSwitch.setOnCheckedChangeListener { _, isChecked ->
+            restoreState.onEdited(EditorField.FORCE_SCROLL)
+            forceScroll = isChecked
+            updateScroller()
+        }
+
+        // Switched off, the box is there to type by, so the keyboard stays open. Switched on,
+        // it is the preview, which scrolls only while the cursor is out of it.
+        previewSwitch.setOnCheckedChangeListener { _, isChecked ->
+            restoreState.onEdited(EditorField.PREVIEW)
+            if (isChecked) releaseTextFocus()
+            showPreview(isChecked)
+        }
+
         fontSizeSeekBar.addOnChangeListener { _, value, fromUser ->
             if (fromUser) {
                 restoreState.onEdited(EditorField.FONT_SIZE)
                 fontSize = value.toInt()
-                editText?.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat())
+                updateEditorTextSize()
                 updateScroller()
             }
         }
@@ -368,8 +447,16 @@ class EditorActivity : AppCompatActivity() {
             orientation = position
         }
 
-        // Changing a setting shows the scrolling, so each of these starts by leaving the box.
-        listOf(fontSizeSeekBar, speedSeekBar, shadowSeekBar, cutoutSwitch, verticalSwitch)
+        // Touching a setting shows the scrolling, so each of these starts by leaving the box. The
+        // Live preview switch is handled where it is bound.
+        listOf(
+            fontSizeSeekBar,
+            speedSeekBar,
+            shadowSeekBar,
+            cutoutSwitch,
+            verticalSwitch,
+            forceScrollSwitch
+        )
             .forEach { leaveTextBoxOnTouch(it) }
     }
 
@@ -422,7 +509,7 @@ class EditorActivity : AppCompatActivity() {
                 savedInstanceState.getString("editor_text", getString(R.string.default_text))
             val savedFontSize = savedInstanceState.getInt("font_size", 60)
             editText?.setText(editorText)
-            editText?.setTextSize(TypedValue.COMPLEX_UNIT_SP, savedFontSize.toFloat())
+            if (preview) editText?.setTextSize(TypedValue.COMPLEX_UNIT_SP, savedFontSize.toFloat())
         }
     }
 

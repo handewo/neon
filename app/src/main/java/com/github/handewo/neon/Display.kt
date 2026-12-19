@@ -30,6 +30,8 @@ class DisplayActivity : AppCompatActivity() {
 
     private var speed = 200L
     private var verticalMode = false
+    /** Whether the text walks even where it would fit, as the editor's "Force scroll" asks. */
+    private var forceScroll = false
     private var animationStarted = false
     /** The infinite scroll animation. It never ends on its own, so the activity stops it. */
     private var scrollAnimation: ObjectAnimator? = null
@@ -71,6 +73,7 @@ class DisplayActivity : AppCompatActivity() {
         val shadow = intent.getFloatExtra("SHADOW", 30f).coerceAtLeast(0f)
         val orientation = intent.getIntExtra("ORIENTATION", 0)
         verticalMode = intent.getBooleanExtra("VERTICAL_MODE", false)
+        forceScroll = intent.getBooleanExtra("FORCE_SCROLL", false)
         if (!verticalMode) {
             // One scrolling line cannot show line breaks.
             neonText = neonText.replace('\n', ' ')
@@ -185,13 +188,11 @@ class DisplayActivity : AppCompatActivity() {
         val textHeight = if (verticalMode) getTextHeight(neonText, availableWidth) else 0f
 
         val animation = if (verticalMode) {
-            val lineHeight = displayText.lineHeight.toFloat()
-                .takeIf { it > 0f }
-                ?: (displayText.textSize * 1.2f)
-            // The band shows as many lines as the text has, and never more than the screen.
-            val lines = DisplayMath.lineCount(neonText)
+            // The band is as tall as the text, where a line that wraps counts for every line
+            // it takes, and never taller than the screen. Under Force scroll it is the whole
+            // screen, so that the text walks from the bottom edge to the top edge.
             val viewportHeight =
-                DisplayMath.verticalViewportHeight(lineHeight, lines, availableHeight)
+                DisplayMath.verticalViewportHeight(textHeight, availableHeight, forceScroll)
 
             // Only the visible lines are seen: the constraint layout is the band they scroll
             // through, cut to that height and centered on the screen.
@@ -209,7 +210,10 @@ class DisplayActivity : AppCompatActivity() {
             // ever drawn.
             displayText.requestLayout()
 
-            if (!DisplayMath.needsVerticalScroll(textHeight, viewportHeight)) {
+            // The text walks where it does not fit its band, because more lines than fit on
+            // the screen, and everywhere when it is made to.
+            val doesNotFit = DisplayMath.needsVerticalScroll(textHeight, viewportHeight)
+            if (!DisplayMath.scrolls(doesNotFit, forceScroll)) {
                 animationStarted = true
                 return
             }
@@ -221,7 +225,8 @@ class DisplayActivity : AppCompatActivity() {
                 DisplayMath.verticalEndOffset(viewportHeight, textHeight)
             )
         } else {
-            if (!DisplayMath.needsHorizontalScroll(textWidth, availableWidth)) {
+            val doesNotFit = DisplayMath.needsHorizontalScroll(textWidth, availableWidth)
+            if (!DisplayMath.scrolls(doesNotFit, forceScroll)) {
                 animationStarted = true
                 return
             }

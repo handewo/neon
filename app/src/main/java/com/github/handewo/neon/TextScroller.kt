@@ -9,15 +9,17 @@ import kotlin.math.ceil
 
 /**
  * Scrolls a TextView's own text the way the display screen does: one line across the view, or
- * a block of text up through a window of visible lines, at the speed the display will use.
- * The editor's text box uses it as a live preview whenever it is not being edited in.
+ * a block of text up through a window as tall as the text, at the speed the display will
+ * use. The editor's text box uses it as its live preview, while the editor's "Live preview"
+ * switch is on and the box is not being edited in.
  *
- * It decides how many lines the view shows. While the preview is on, the view lays out all of
- * its text and, in vertical mode, is as tall as the window the display shows: [maxLines] lines,
- * but no taller than [maxHeight]. The text is moved by scrolling the view itself, so the view
- * stays where it is and only its content travels.
- * While the preview is off, the view shows its text the way an editor does: the beginning of
- * one line, or the end of as many lines as fit into that window.
+ * Like on the display, the text walks only where it does not fit, unless [forceScroll] is on.
+ * While the preview runs, the view lays out all of its text and, in vertical mode, is as tall
+ * as the text, at most [maxHeight], under [forceScroll] too: the display's whole-screen band
+ * under Force scroll is the display's own, and the preview does not copy it. The text is moved
+ * by scrolling the view itself, so the view stays where it is and only its content travels.
+ * Whenever the preview does not run, the view shows its text the way an editor does: the
+ * beginning of one line, or the end of as many lines as fit into [maxHeight].
  */
 class TextScroller(private val view: TextView) {
 
@@ -47,14 +49,13 @@ class TextScroller(private val view: TextView) {
             apply()
         }
 
-    /** The lines of the window the text scrolls through in vertical mode: the text's own lines. */
-    var maxLines: Int = 1
+    /** Whether the text walks even where it would fit the view, as the display's "Force scroll" asks. */
+    var forceScroll: Boolean = false
         set(value) {
             if (field == value) return
             field = value
-            // While the view is edited in, only the line limit follows. Its scroll must not
-            // be touched, or the cursor would leave the screen.
-            if (active) apply() else if (vertical) view.maxLines = linesThatFit()
+            // The box keeps its size; only the walking changes.
+            start()
         }
 
     /**
@@ -123,10 +124,7 @@ class TextScroller(private val view: TextView) {
         if (active) {
             view.ellipsize = null
             view.maxLines = if (vertical) Int.MAX_VALUE else 1
-            if (vertical) {
-                view.setMinHeight(0)
-                limitHeight()
-            }
+            if (vertical) limitHeight()
             start()
         } else {
             cancel()
@@ -144,13 +142,18 @@ class TextScroller(private val view: TextView) {
         if (view.maxHeight != height) view.setMaxHeight(height)
     }
 
-    /** The window's height, as on the display: [maxLines] lines, but no taller than [maxHeight]. */
+    /**
+     * The window's height: as tall as the text, a line that wraps counting for every line it
+     * takes, but no taller than [maxHeight]. It does not change under [forceScroll]: on the
+     * display the band is the whole screen then, which the preview does not copy. Until the text
+     * is laid out only [maxHeight] is known, and that is the most the view may be high anyway.
+     */
     private fun windowHeight(): Int =
-        DisplayMath.verticalViewportHeight(view.lineHeight.toFloat(), maxLines, maxHeight)
+        DisplayMath.verticalViewportHeight((view.layout?.height ?: maxHeight).toFloat(), maxHeight)
 
-    /** The lines that fit into the window's height, and at least one. */
+    /** The lines that fit into [maxHeight], and at least one. */
     private fun linesThatFit(): Int =
-        (windowHeight() / view.lineHeight.coerceAtLeast(1)).coerceAtLeast(1)
+        (maxHeight / view.lineHeight.coerceAtLeast(1)).coerceAtLeast(1)
 
     /**
      * A line's height is only final once the text has been laid out with its font. If it
@@ -181,15 +184,16 @@ class TextScroller(private val view: TextView) {
 
         // The view scrolls its own content the usual way: a scroll of -w puts the text entirely
         // before the view (to its right, or below it), +t entirely past it.
+        // Where the text fits the view it stands still, unless it is made to walk.
         if (vertical) {
-            if (layout.height <= view.height) {
+            if (!DisplayMath.scrolls(layout.height > view.height, forceScroll)) {
                 view.scrollTo(0, 0)
                 return
             }
             animation = ObjectAnimator.ofInt(view, "scrollY", -view.height, layout.height)
         } else {
             val textWidth = ceil(layout.getLineWidth(0)).toInt()
-            if (textWidth <= view.width) {
+            if (!DisplayMath.scrolls(textWidth > view.width, forceScroll)) {
                 view.scrollTo(0, 0)
                 return
             }
