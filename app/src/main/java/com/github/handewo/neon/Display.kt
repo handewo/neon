@@ -230,6 +230,12 @@ class DisplayActivity : AppCompatActivity() {
                 animationStarted = true
                 return
             }
+            // The band is only as wide as the line, and a view is drawn nowhere but inside its
+            // parent. A line shorter than the screen, which walks only under Force scroll, would
+            // leave its band at once and be seen in nothing but a strip at the left edge. So the
+            // line's view, and with it the band, is at least as wide as the screen.
+            displayText.minWidth = availableWidth
+            displayText.requestLayout()
             ObjectAnimator.ofFloat(
                 displayText,
                 "translationX",
