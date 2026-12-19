@@ -14,7 +14,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowInsetsCompat
@@ -107,7 +106,7 @@ class EditorActivity : AppCompatActivity() {
         // Single-line mode draws line breaks as spaces and gives the keyboard no Enter
         // key, so vertical mode has to leave it. It also decides how many lines the box may
         // have, so the text scroller, which owns that, has to lay the text out again.
-        editText?.setSingleLine(!verticalMode)
+        editText?.isSingleLine = !verticalMode
         editText?.setHorizontallyScrolling(!verticalMode)
         textScroller?.refresh()
     }
@@ -150,7 +149,7 @@ class EditorActivity : AppCompatActivity() {
     private fun releaseTextFocus() {
         val editor = editText ?: return
         if (editor.hasFocus()) editor.clearFocus()
-        WindowCompat.getInsetsController(window, editor)?.hide(WindowInsetsCompat.Type.ime())
+        WindowCompat.getInsetsController(window, editor).hide(WindowInsetsCompat.Type.ime())
     }
 
     /** Makes a control leave the text box as soon as it is touched. */
@@ -220,7 +219,7 @@ class EditorActivity : AppCompatActivity() {
      */
     private fun loadStatus(status: EditorStatus) {
         // A configuration asked for outranks anything a restore still in flight might apply.
-        EditorField.values().forEach(restoreState::onEdited)
+        EditorField.entries.forEach(restoreState::onEdited)
         restoreState.withStoredValues {
             showText(status.text)
             showFontSize(withinSlider(status.fontSize, fontSizeSeekBar))
@@ -274,7 +273,7 @@ class EditorActivity : AppCompatActivity() {
         // as the live preview. A ScrollView offers focus to its content first, hence this.
         findViewById<View>(R.id.editor_scroll).requestFocus()
 
-        editText = findViewById<TextInputEditText>(R.id.editor_text)
+        editText = findViewById(R.id.editor_text)
         editText?.addTextChangedListener(textChangeWatcher)
         fontSizeSeekBar = findViewById(R.id.font_size_seekbar)
         speedSeekBar = findViewById(R.id.speed_seekbar)
@@ -295,10 +294,10 @@ class EditorActivity : AppCompatActivity() {
             editorTextColors = editor.textColors ?: ColorStateList.valueOf(editor.currentTextColor)
             editorBackground = editor.background
         }
-        // Out of the text box and while "Live preview" is on, its text is a live preview of the
-        // display: in its size, its colors and its scrolling. Inside it, the box is an ordinary
-        // editor. With the preview off, it is one at a comfortable size, whatever the font size
-        // the display will use.
+        // Out of the text box and while "Live preview" is on, the text in the box is a live
+        // preview of the display: in size, colors and scrolling. Inside it, the box is an
+        // ordinary editor. With the preview off, it is one at a comfortable size, whatever the
+        // font size the display will use.
         editText?.let { editor ->
             val scroller = TextScroller(editor)
             textScroller = scroller
