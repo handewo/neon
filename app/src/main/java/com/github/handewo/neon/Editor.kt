@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
-import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
@@ -14,6 +13,8 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
@@ -21,14 +22,22 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.material.shape.ShapeAppearanceModel
 import com.google.android.material.slider.Slider
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.launch
 import java.math.RoundingMode
 import java.text.NumberFormat
+
+/** How far the text field's frame stands from the page's edges, as the other fields do. */
+private const val BOX_MARGIN_DP = 13
+
+/** The space above the text field's frame, so that its label does not touch the app bar. */
+private const val BOX_TOP_MARGIN_DP = 8
 
 class EditorActivity : AppCompatActivity() {
 
@@ -52,6 +61,7 @@ class EditorActivity : AppCompatActivity() {
 
     private var fontSize = 60 // Initial font size
     private var editText: TextInputEditText? = null
+    private lateinit var textLayout: TextInputLayout
     private var textScroller: TextScroller? = null
     private lateinit var fontSizeSeekBar: Slider
     private lateinit var speedSeekBar: Slider
@@ -85,9 +95,22 @@ class EditorActivity : AppCompatActivity() {
     private var font: String? = null
     /** Whether the text box is the display's preview, or a plain editor at a comfortable size. */
     private var preview: Boolean = true
-    /** How the text box looks as a plain editor, read from it before the preview's colors go on. */
+    /** The text color of the theme, which the box has as a plain editor. */
     private lateinit var editorTextColors: ColorStateList
-    private var editorBackground: Drawable? = null
+    /**
+     * What the box's frame gives it as a text field, read before the preview takes the frame for
+     * itself: the box's outline, corners, color and padding.
+     */
+    private lateinit var fieldShape: ShapeAppearanceModel
+    private var fieldStrokeWidth = 0
+    private var fieldStrokeWidthFocused = 0
+    private var fieldBoxBackgroundColor = 0
+    private var fieldPaddingLeft = 0
+    private var fieldPaddingTop = 0
+    private var fieldPaddingRight = 0
+    private var fieldPaddingBottom = 0
+    /** What Enter does in the box as its layout gives it, which the preview keeps. */
+    private var boxImeOptions = 0
     private var shadow = 30f
     private var orientation = 0
 
@@ -106,7 +129,7 @@ class EditorActivity : AppCompatActivity() {
 
     private fun updateEditorBgColor() {
         if (!preview) return
-        editText?.setBackgroundColor(bgColor)
+        textLayout.boxBackgroundColor = bgColor
     }
 
     /** The chosen font goes on the text box only while it is the preview. */
@@ -165,10 +188,18 @@ class EditorActivity : AppCompatActivity() {
 
     private fun updateEditorMode() {
         // Single-line mode draws line breaks as spaces and gives the keyboard no Enter
-        // key, so vertical mode has to leave it. It also decides how many lines the box may
-        // have, so the text scroller, which owns that, has to lay the text out again.
-        editText?.isSingleLine = !verticalMode
-        editText?.setHorizontallyScrolling(!verticalMode)
+        // key, so vertical mode has to leave it, and the plain editor too: there a long
+        // text wraps, whatever the mode, and may take as many lines as fit on a screen.
+        // The mode also decides how many lines the box may have, so the text scroller,
+        // which owns that, has to lay the text out again.
+        val singleLine = preview && !verticalMode
+        editText?.isSingleLine = singleLine
+        editText?.setHorizontallyScrolling(singleLine)
+        // In horizontal mode a line break would only be a space on the display, so Enter is
+        // "Done" in the plain editor there. Anywhere else Enter is what the layout makes of
+        // it, in a box of several lines. This comes after setSingleLine(), which decides
+        // about the Enter key first, and has to undo what a mode before left.
+        editText?.imeOptions = if (!preview && !verticalMode) EditorInfo.IME_ACTION_DONE else boxImeOptions
         textScroller?.refresh()
     }
 
@@ -178,33 +209,84 @@ class EditorActivity : AppCompatActivity() {
         scroller.speed = speed
         scroller.vertical = verticalMode
         scroller.forceScroll = forceScroll
+        // With the preview off, the box is an ordinary editor that wraps its text.
+        scroller.plainEditor = !preview
         // The box shows the scrolling while it is the preview and is not being edited in.
         scroller.active = preview && editText?.hasFocus() != true
     }
 
     /**
-     * Puts the preview switch's state on the text box: the display's size, colors and scrolling,
-     * or a plain editor. Long texts are typed more easily in the latter, whatever the font size
-     * the display will use.
+     * Puts the preview switch's state on the text box. On, it is the display's preview, in its
+     * size, colors and scrolling, with nothing around it. Off, it is an outlined text field
+     * that wraps its text, to type a long text by, whatever the font size the display will use.
      */
     private fun showPreview(value: Boolean) {
         preview = value
         previewSwitch.isChecked = value
         if (value) {
+            showBoxAsPreview()
             updateEditorTextSize()
             updateEditorFontColor()
             updateEditorBgColor()
         } else {
+            showBoxAsTextField()
             editText?.let { editor ->
                 editor.setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.editor_text_size))
                 editor.setTextColor(editorTextColors)
                 // A shadow of no radius is no glow.
                 editor.setShadowLayer(0f, 0f, 0f, 0)
-                editor.background = editorBackground
             }
         }
+        updateEditorMode()
         updateEditorTypeface()
         updateScroller()
+    }
+
+    /**
+     * Nothing around the box: as the preview it is the display's own, from edge to edge. The
+     * frame stays, as the box's background: the library puts it there once and never again, so
+     * it is not taken away, only drawn without outline or corners and in the display's color.
+     */
+    private fun showBoxAsPreview() {
+        textLayout.isHintEnabled = false
+        textLayout.boxStrokeWidth = 0
+        textLayout.boxStrokeWidthFocused = 0
+        textLayout.boxBackgroundColor = bgColor
+        textLayout.shapeAppearanceModel = ShapeAppearanceModel.builder().setAllCornerSizes(0f).build()
+        setBoxMargins(0, 0)
+        // The frame's padding is for a text field. The preview keeps the space the box had above
+        // and below its text before it had a frame.
+        editText?.setPadding(
+            0,
+            resources.getDimensionPixelSize(R.dimen.editor_box_padding_top),
+            0,
+            resources.getDimensionPixelSize(R.dimen.editor_box_padding_bottom)
+        )
+    }
+
+    /** An outlined text field again, inset like the other fields of the page. */
+    private fun showBoxAsTextField() {
+        textLayout.isHintEnabled = true
+        // The frame hands its label to the box when the label is switched off, and does not
+        // take it back by itself.
+        textLayout.hint = getString(R.string.editor_text_label)
+        textLayout.boxStrokeWidth = fieldStrokeWidth
+        textLayout.boxStrokeWidthFocused = fieldStrokeWidthFocused
+        textLayout.boxBackgroundColor = fieldBoxBackgroundColor
+        textLayout.shapeAppearanceModel = fieldShape
+        setBoxMargins(BOX_MARGIN_DP, BOX_TOP_MARGIN_DP)
+        editText?.setPadding(fieldPaddingLeft, fieldPaddingTop, fieldPaddingRight, fieldPaddingBottom)
+    }
+
+    /** How far the box's frame stands from the page's edges, and from what is above it, in dp. */
+    private fun setBoxMargins(sides: Int, top: Int) {
+        fun dp(value: Int) =
+            TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
+        textLayout.layoutParams = (textLayout.layoutParams as ViewGroup.MarginLayoutParams).apply {
+            marginStart = dp(sides)
+            marginEnd = dp(sides)
+            topMargin = dp(top)
+        }
     }
 
     /** Leaves the text box: the keyboard goes away, and the box shows the scrolling instead. */
@@ -345,6 +427,7 @@ class EditorActivity : AppCompatActivity() {
         // as the live preview. A ScrollView offers focus to its content first, hence this.
         findViewById<View>(R.id.editor_scroll).requestFocus()
 
+        textLayout = findViewById(R.id.editor_text_layout)
         editText = findViewById(R.id.editor_text)
         editText?.addTextChangedListener(textChangeWatcher)
         fontSizeSeekBar = findViewById(R.id.font_size_seekbar)
@@ -365,11 +448,22 @@ class EditorActivity : AppCompatActivity() {
         historyStore = HistoryStore(database.historyDao(), editorStatusDao, fontStore)
         // The phone's own font, until the stored settings say otherwise.
         showFont(null)
-        // What the box looks like as a plain editor, before the preview's colors go on it.
+        // What the box has from its layout alone, read before the preview puts anything on it.
         editText?.let { editor ->
             editorTextColors = editor.textColors ?: ColorStateList.valueOf(editor.currentTextColor)
-            editorBackground = editor.background
+            fieldPaddingLeft = editor.paddingLeft
+            fieldPaddingTop = editor.paddingTop
+            fieldPaddingRight = editor.paddingRight
+            fieldPaddingBottom = editor.paddingBottom
+            boxImeOptions = editor.imeOptions
         }
+        fieldShape = textLayout.shapeAppearanceModel
+        fieldStrokeWidth = textLayout.boxStrokeWidth
+        fieldStrokeWidthFocused = textLayout.boxStrokeWidthFocused
+        fieldBoxBackgroundColor = textLayout.boxBackgroundColor
+        // The page starts with the preview on: no frame around the box. The layout leaves the
+        // frame's label on, for the outline gets its gap behind the label only from such a start.
+        showBoxAsPreview()
         // Out of the text box and while "Live preview" is on, the text in the box is a live
         // preview of the display: in size, colors and scrolling. Inside it, the box is an
         // ordinary editor. With the preview off, it is one at a comfortable size, whatever the

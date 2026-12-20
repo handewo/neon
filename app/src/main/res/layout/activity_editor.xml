@@ -17,18 +17,33 @@
         android:layout_height="wrap_content"
         android:paddingBottom="88dp">
 
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/editor_text"
+        <!-- The text box, in the frame of a text field. With Live preview on, the frame is the box itself,
+             edge to edge, in its size, colors and scrolling, drawn without outline or corners: it is
+             the display's preview. Switched off, it is an outlined text field to type a long text by.
+             EditorActivity switches between the two, and takes the frame's label off at once, for the
+             page starts with the preview on. The label starts on here all the same: the outline gets
+             the gap behind the label only from a frame that starts with its label on. The box takes
+             the frame's text style, whose letter spacing the display does not have: as the preview it
+             must draw the text as the display does. -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/editor_text_layout"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:hint="@string/editor_text_hint"
-            android:inputType="text"
-            android:maxLines="1"
-            android:scrollHorizontally="true"
-            android:text="@string/default_text"
-            android:textSize="@dimen/editor_text_size"
-            android:layout_marginBottom="5dp"/>
+            android:layout_marginBottom="5dp"
+            android:hint="@string/editor_text_label">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/editor_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="text"
+                android:letterSpacing="0"
+                android:maxLines="1"
+                android:scrollHorizontally="true"
+                android:text="@string/default_text"
+                android:textSize="@dimen/editor_text_size" />
+        </com.google.android.material.textfield.TextInputLayout>
 
         <!-- On: the text box shows the text as the display will, in its size and colors, and scrolls
              it. Off: a plain editor at a comfortable size, to type long texts by. -->
@@ -37,7 +52,7 @@
             style="?android:attr/switchStyle"
             android:layout_width="match_parent"
             android:layout_height="50dp"
-            android:layout_below="@id/editor_text"
+            android:layout_below="@id/editor_text_layout"
             android:layout_centerHorizontal="true"
             android:layout_marginVertical="5dp"
             android:gravity="center_vertical"

@@ -21,4 +21,8 @@
     <!-- Text size of the editor's text box while its "Live preview" switch is off. The preview puts
          the display's font size on the box itself. -->
     <dimen name="editor_text_size">18sp</dimen>
+    <!-- Space above and below the text of the editor's box while it is the preview: what the box had
+         before it got the frame of a text field, whose own padding the plain editor uses. -->
+    <dimen name="editor_box_padding_top">10dp</dimen>
+    <dimen name="editor_box_padding_bottom">11dp</dimen>
 </resources>

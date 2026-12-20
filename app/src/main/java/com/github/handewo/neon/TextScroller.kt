@@ -19,7 +19,9 @@ import kotlin.math.ceil
  * under Force scroll is the display's own, and the preview does not copy it. The text is moved
  * by scrolling the view itself, so the view stays where it is and only its content travels.
  * Whenever the preview does not run, the view shows its text the way an editor does: the
- * beginning of one line, or the end of as many lines as fit into [maxHeight].
+ * beginning of one line, or the end of as many lines as fit into [maxHeight]. As a plain
+ * editor ([plainEditor]) it shows all of its text, wrapped, as tall as that needs, at most
+ * [maxHeight].
  */
 class TextScroller(private val view: TextView) {
 
@@ -56,6 +58,19 @@ class TextScroller(private val view: TextView) {
             field = value
             // The box keeps its size; only the walking changes.
             start()
+        }
+
+    /**
+     * Whether the view is an ordinary editor while the scroll is off, as the editor's box is
+     * with Live preview off. Its text then wraps and may take as many lines as fit into
+     * [maxHeight], whatever the mode. With the preview on, the box shows one line in
+     * horizontal mode while it is edited in, and the end of its lines in vertical mode.
+     */
+    var plainEditor: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            apply()
         }
 
     /**
@@ -131,8 +146,12 @@ class TextScroller(private val view: TextView) {
             view.scrollTo(0, 0)
             view.setMinHeight(0)
             view.maxHeight = Int.MAX_VALUE
-            view.maxLines = if (vertical) linesThatFit() else 1
-            view.ellipsize = if (vertical) TextUtils.TruncateAt.START else TextUtils.TruncateAt.END
+            view.maxLines = if (plainEditor || vertical) linesThatFit() else 1
+            view.ellipsize = when {
+                plainEditor -> null
+                vertical -> TextUtils.TruncateAt.START
+                else -> TextUtils.TruncateAt.END
+            }
         }
     }
 

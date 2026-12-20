@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">霓虹灯</string>
-    <string name="editor_text_hint">请输入展示内容</string>
+    <string name="editor_text_label">展示内容</string>
     <string name="display_button_name">展示</string>
     <string name="default_text">你好</string>
     <string name="display_tap_description">点按可暂停或继续滚动文字</string>
