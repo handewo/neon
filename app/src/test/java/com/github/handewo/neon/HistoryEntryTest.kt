@@ -41,10 +41,11 @@ class HistoryEntryTest {
             entry.copy(shadow = 31f),
             entry.copy(orientation = 2),
             entry.copy(verticalMode = true),
-            entry.copy(forceScroll = true)
+            entry.copy(forceScroll = true),
+            entry.copy(font = "a-font")
         )
-        // One different value per setting the editor has.
-        assertEquals(10, others.size)
+        // One different value per setting of the display, the font included.
+        assertEquals(11, others.size)
         others.forEach { other ->
             assertFalse("differing in ${other}", entry.showsTheSameAs(other))
             assertFalse(other.showsTheSameAs(entry))
@@ -74,6 +75,16 @@ class HistoryEntryTest {
         assertEquals(entry.orientation, status.orientation)
         assertEquals(entry.verticalMode, status.verticalMode)
         assertEquals(entry.forceScroll, status.forceScroll)
+        assertEquals(entry.font, status.font)
         assertTrue(entry.showsTheSameAs(status.toHistoryEntry()))
+    }
+
+    @Test
+    fun theFontTravelsWithTheConfiguration() {
+        val withFont = entry.copy(font = "a-font")
+
+        assertEquals("a-font", withFont.toStatus().font)
+        assertEquals("a-font", withFont.toStatus().toHistoryEntry().font)
+        assertEquals(null, entry.toStatus().font)
     }
 }

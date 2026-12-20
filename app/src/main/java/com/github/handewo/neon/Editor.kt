@@ -3,7 +3,9 @@ package com.github.handewo.neon
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Typeface
 import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -20,6 +22,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.slider.Slider
+import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.android.material.textfield.TextInputEditText
@@ -57,6 +60,8 @@ class EditorActivity : AppCompatActivity() {
     private lateinit var verticalSwitch: SwitchMaterial
     private lateinit var forceScrollSwitch: SwitchMaterial
     private lateinit var previewSwitch: SwitchMaterial
+    private lateinit var fontMenu: MaterialAutoCompleteTextView
+    private lateinit var fontStore: FontStore
     private lateinit var orientationMenu: MaterialAutoCompleteTextView
     private lateinit var historyStore: HistoryStore
 
@@ -65,12 +70,19 @@ class EditorActivity : AppCompatActivity() {
         val status = result.data?.getStatus()
         if (result.resultCode == RESULT_OK && status != null) loadStatus(status)
     }
+
+    /** Opens the system's file picker for a font; the file picked comes back through it. */
+    private val openFontFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importFont(uri)
+    }
     private var fontColor = 0xFF000000.toInt()
     private var bgColor = 0xFFFFFFFF.toInt()
     private var speed: Long = 200
     private var cutout: Boolean = false
     private var verticalMode: Boolean = false
     private var forceScroll: Boolean = false
+    /** The id of the font file the text is drawn in (see [FontStore]), or null for the phone's own font. */
+    private var font: String? = null
     /** Whether the text box is the display's preview, or a plain editor at a comfortable size. */
     private var preview: Boolean = true
     /** How the text box looks as a plain editor, read from it before the preview's colors go on. */
@@ -95,6 +107,55 @@ class EditorActivity : AppCompatActivity() {
     private fun updateEditorBgColor() {
         if (!preview) return
         editText?.setBackgroundColor(bgColor)
+    }
+
+    /** The chosen font goes on the text box only while it is the preview. */
+    private fun updateEditorTypeface() {
+        editText?.typeface = if (preview) fontStore.typeface(font) ?: Typeface.DEFAULT else Typeface.DEFAULT
+        // Lines are higher or lower in another font, so the box is laid out again, now and once
+        // more after that layout, when the new line height is known.
+        textScroller?.refresh()
+        editText?.post { textScroller?.refresh() }
+    }
+
+    /**
+     * Puts the font [id], null for the phone's own font, on its control: a list of the phone's
+     * font, the chosen one and a way to pick a file. The chosen font's file can be gone, when a
+     * backup brought back the settings and not the fonts; the control then shows the phone's
+     * font, which is what is drawn.
+     */
+    private fun showFont(id: String?) {
+        font = id
+        val own = getString(R.string.font_default)
+        val name = id?.let { fontStore.name(it) }
+        val items = mutableListOf(own)
+        if (name != null) items += name
+        items += getString(R.string.font_choose_file)
+        fontMenu.setSimpleItems(items.toTypedArray())
+        fontMenu.setText(name ?: own, false)
+    }
+
+    /** Draws with the font [id], null for the phone's own font, from now on. */
+    private fun useFont(id: String?) {
+        restoreState.onEdited(EditorField.FONT)
+        showFont(id)
+        updateEditorTypeface()
+        // The font that was set before may be used by nothing from now on.
+        applicationScope.launch { historyStore.fontChanged(font) }
+    }
+
+    /** Copies the file that was picked into the app, and draws with it when it is a font. */
+    private fun importFont(uri: Uri) {
+        lifecycleScope.launch {
+            val scroll = findViewById<View>(R.id.editor_scroll)
+            when (val imported = fontStore.import(uri)) {
+                is FontImport.Stored -> useFont(imported.id)
+                FontImport.NotAFont ->
+                    Snackbar.make(scroll, R.string.font_not_a_font, Snackbar.LENGTH_LONG).show()
+                FontImport.Unreadable ->
+                    Snackbar.make(scroll, R.string.font_unreadable, Snackbar.LENGTH_LONG).show()
+            }
+        }
     }
 
     /** The display's font size goes on the text box only while it is the preview. */
@@ -142,6 +203,7 @@ class EditorActivity : AppCompatActivity() {
                 editor.background = editorBackground
             }
         }
+        updateEditorTypeface()
         updateScroller()
     }
 
@@ -229,11 +291,13 @@ class EditorActivity : AppCompatActivity() {
             showCutout(status.cutout)
             showVerticalMode(status.verticalMode)
             showForceScroll(status.forceScroll)
+            showFont(status.font)
             fontColor = status.fontColor
             bgColor = status.bgColor
         }
         updateEditorFontColor()
         updateEditorBgColor()
+        updateEditorTypeface()
         updateEditorMode()
         updateScroller()
         saveEditorStatus()
@@ -252,15 +316,23 @@ class EditorActivity : AppCompatActivity() {
         orientation = orientation,
         verticalMode = verticalMode,
         forceScroll = forceScroll,
-        preview = preview
+        preview = preview,
+        font = font
     )
+
+    /** The font the stored settings were last saved with, to tell when a save leaves a font unused. */
+    private var savedFont: String? = null
 
     private fun saveEditorStatus() {
         // Saving before the stored status has been read would overwrite it with defaults.
         if (!restoreState.isLoaded || !::editorStatusDao.isInitialized) return
         val editorStatus = currentStatus()
+        val fontBefore = savedFont
+        savedFont = editorStatus.font
         applicationScope.launch {
             editorStatusDao.save(editorStatus)
+            // The settings were saved with another font before: that one may be used by nothing now.
+            if (editorStatus.font != fontBefore) historyStore.fontChanged(null)
         }
     }
 
@@ -284,11 +356,15 @@ class EditorActivity : AppCompatActivity() {
         verticalSwitch = findViewById(R.id.vertical_switch)
         forceScrollSwitch = findViewById(R.id.force_scroll_switch)
         previewSwitch = findViewById(R.id.preview_switch)
+        fontMenu = findViewById(R.id.font_view)
+        fontStore = FontStore(applicationContext)
         shadowSeekBar = findViewById(R.id.shadow_seekbar)
         orientationMenu = findViewById(R.id.orientation_view)
         val database = AppDatabase.getDatabase(applicationContext)
         editorStatusDao = database.editorStatusDao()
-        historyStore = HistoryStore(database.historyDao())
+        historyStore = HistoryStore(database.historyDao(), editorStatusDao, fontStore)
+        // The phone's own font, until the stored settings say otherwise.
+        showFont(null)
         // What the box looks like as a plain editor, before the preview's colors go on it.
         editText?.let { editor ->
             editorTextColors = editor.textColors ?: ColorStateList.valueOf(editor.currentTextColor)
@@ -310,11 +386,13 @@ class EditorActivity : AppCompatActivity() {
         updateEditorTextSize()
         updateEditorFontColor()
         updateEditorBgColor()
+        updateEditorTypeface()
         updateScroller()
         // Restore editor status. The restore is never canceled: it skips only the
         // settings the user has already changed on this instance (see EditorRestoreState).
         lifecycleScope.launch {
             val lastStatus = editorStatusDao.getLastStatus()
+            savedFont = lastStatus?.font
             if (lastStatus != null) {
                 restoreState.withStoredValues {
                     restore(EditorField.TEXT) { showText(lastStatus.text) }
@@ -329,12 +407,14 @@ class EditorActivity : AppCompatActivity() {
                     restore(EditorField.CUTOUT) { showCutout(lastStatus.cutout) }
                     restore(EditorField.VERTICAL_MODE) { showVerticalMode(lastStatus.verticalMode) }
                     restore(EditorField.FORCE_SCROLL) { showForceScroll(lastStatus.forceScroll) }
+                    restore(EditorField.FONT) { showFont(lastStatus.font) }
                     restore(EditorField.PREVIEW) { showPreview(lastStatus.preview) }
                     restore(EditorField.FONT_COLOR) { fontColor = lastStatus.fontColor }
                     restore(EditorField.BG_COLOR) { bgColor = lastStatus.bgColor }
                 }
                 updateEditorFontColor()
                 updateEditorBgColor()
+                updateEditorTypeface()
                 updateEditorMode()
             } else {
                 showOrientation(0)
@@ -444,6 +524,22 @@ class EditorActivity : AppCompatActivity() {
         orientationMenu.setOnItemClickListener { _, _, position, _ ->
             restoreState.onEdited(EditorField.ORIENTATION)
             orientation = position
+        }
+
+        // The list holds the phone's own font, the chosen font when there is one, and last the
+        // way to pick a file. Picking a file changes nothing until the file has arrived.
+        fontMenu.setOnItemClickListener { _, _, position, _ ->
+            val name = font?.let { fontStore.name(it) }
+            val own = getString(R.string.font_default)
+            when {
+                position == 0 -> if (font != null) useFont(null)
+                name != null && position == 1 -> Unit
+                else -> {
+                    // The field shows what was picked after this returns, so it is put right again.
+                    openFontFile.launch(arrayOf("*/*"))
+                    fontMenu.post { fontMenu.setText(name ?: own, false) }
+                }
+            }
         }
 
         // Touching a setting shows the scrolling, so each of these starts by leaving the box. The

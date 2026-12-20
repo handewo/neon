@@ -14,6 +14,7 @@ Or download the latest APK from the [Releases Section](https://github.com/handew
 * No need any permission.
 * Customize color of font,background and scrolling speed.
 * Adjust the glow of the text.
+* Choose your own font file (TTF or OTF).
 * Scroll horizontally or vertically, with your own line breaks.
 * Watch the text box scroll live while you change the settings, or turn "Live preview" off to type a long text at a comfortable size.
 * Tap the display to stop the text, and tap again to let it go on.

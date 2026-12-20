@@ -24,6 +24,11 @@
     <string name="vertical">上下滚动</string>
     <string name="force_scroll">强制滚动</string>
     <string name="preview">实时预览</string>
+    <string name="font_label">字体</string>
+    <string name="font_default">默认</string>
+    <string name="font_choose_file">选择字体文件…</string>
+    <string name="font_not_a_font">不是 TTF 或 OTF 字体文件</string>
+    <string name="font_unreadable">无法打开这个字体文件</string>
     <string name="about_title">关于</string>
     <string name="about_version">版本 %1$s（%2$s）</string>
     <string name="about_description">一个在全屏上滚动显示文字的简单应用，类似霓虹灯。无广告、可离线使用，而且不需要任何权限。</string>

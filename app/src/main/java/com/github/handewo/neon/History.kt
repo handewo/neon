@@ -6,8 +6,10 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** The most entries the history keeps. Adding one beyond that drops the oldest. */
 const val HISTORY_CAPACITY = 100
@@ -28,6 +30,11 @@ data class HistoryEntry(
     /** Whether the text scrolled even where it would have fit the screen. */
     val forceScroll: Boolean = false,
     /**
+     * The id of the font file the text was drawn in (see [FontStore]), or null for the phone's
+     * own font.
+     */
+    val font: String? = null,
+    /**
      * No longer used: the "Max line number" setting is gone, and the number of lines comes
      * from the text. The column stays in the database, so the entity has to have the field.
      */
@@ -36,8 +43,8 @@ data class HistoryEntry(
     val shownAt: Long = System.currentTimeMillis()
 ) {
     /**
-     * Whether both entries show the same text in the same style. When they were shown, and
-     * with what id, does not count, nor the gone "Max line number" setting.
+     * Whether both entries show the same text in the same style, the font included. When they
+     * were shown, and with what id, does not count, nor the gone "Max line number" setting.
      */
     fun showsTheSameAs(other: HistoryEntry): Boolean =
         text == other.text &&
@@ -49,7 +56,8 @@ data class HistoryEntry(
             shadow == other.shadow &&
             orientation == other.orientation &&
             verticalMode == other.verticalMode &&
-            forceScroll == other.forceScroll
+            forceScroll == other.forceScroll &&
+            font == other.font
 }
 
 /** The editor's configuration of this entry. */
@@ -64,7 +72,8 @@ fun HistoryEntry.toStatus() = EditorStatus(
     shadow = shadow,
     orientation = orientation,
     verticalMode = verticalMode,
-    forceScroll = forceScroll
+    forceScroll = forceScroll,
+    font = font
 )
 
 /** The history's copy of an editor configuration. */
@@ -78,7 +87,8 @@ fun EditorStatus.toHistoryEntry() = HistoryEntry(
     shadow = shadow,
     orientation = orientation,
     verticalMode = verticalMode,
-    forceScroll = forceScroll
+    forceScroll = forceScroll,
+    font = font
 )
 
 @Dao
@@ -103,25 +113,60 @@ interface HistoryDao {
     /** Drops every entry but the newest [capacity]. */
     @Query("DELETE FROM history WHERE id NOT IN (SELECT id FROM history ORDER BY id DESC LIMIT :capacity)")
     suspend fun keepNewest(capacity: Int)
+
+    /** The ids of the fonts that entries are drawn in. */
+    @Query("SELECT DISTINCT font FROM history WHERE font IS NOT NULL")
+    suspend fun fontIds(): List<String>
 }
 
 /**
  * Keeps configurations in the history: never two alike in a row, and never more than
- * [HISTORY_CAPACITY].
+ * [HISTORY_CAPACITY]. It also keeps the font files that the history and the editor use, and
+ * has the others deleted.
  */
-class HistoryStore(private val dao: HistoryDao) {
+class HistoryStore(
+    private val dao: HistoryDao,
+    private val editorStatusDao: EditorStatusDao,
+    private val fonts: FontStore
+) {
 
-    // Display can be pressed again before the previous entry has been written.
-    private val adding = Mutex()
+    // Display can be pressed again before the previous entry has been written, and a font can
+    // be changed while that is still going on. One at a time keeps the files with the entries.
+    private val changing = Mutex()
 
     /** Keeps [status], unless the newest entry already shows the same. */
-    suspend fun add(status: EditorStatus) = adding.withLock {
+    suspend fun add(status: EditorStatus) = changing.withLock {
         val entry = status.toHistoryEntry()
         val newest = dao.newest(1).firstOrNull()
         if (newest == null || !newest.showsTheSameAs(entry)) {
             dao.add(entry)
             dao.keepNewest(HISTORY_CAPACITY)
         }
+        deleteUnusedFonts(status.font)
+    }
+
+    suspend fun delete(id: Long) = changing.withLock {
+        dao.delete(id)
+        deleteUnusedFonts(null)
+    }
+
+    suspend fun clear() = changing.withLock {
+        dao.clear()
+        deleteUnusedFonts(null)
+    }
+
+    /** To call once the editor draws with another font: the one before may be used by nothing. */
+    suspend fun fontChanged(editorFont: String?) = changing.withLock { deleteUnusedFonts(editorFont) }
+
+    /**
+     * Has every font file deleted that neither an entry nor the editor uses. The editor's font
+     * is [editorFont], as the editor has it now, when it is known; else as it was last saved.
+     */
+    private suspend fun deleteUnusedFonts(editorFont: String?) {
+        val used = dao.fontIds().toMutableSet()
+        if (editorFont != null) used += editorFont
+        editorStatusDao.getLastStatus()?.font?.let { used += it }
+        withContext(Dispatchers.IO) { fonts.prune(used) }
     }
 }
 

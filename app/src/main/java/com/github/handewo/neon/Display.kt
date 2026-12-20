@@ -3,6 +3,7 @@ package com.github.handewo.neon
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.content.pm.ActivityInfo
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.text.StaticLayout
@@ -74,6 +75,7 @@ class DisplayActivity : AppCompatActivity() {
         val orientation = intent.getIntExtra("ORIENTATION", 0)
         verticalMode = intent.getBooleanExtra("VERTICAL_MODE", false)
         forceScroll = intent.getBooleanExtra("FORCE_SCROLL", false)
+        val font = intent.getStringExtra("FONT_ID")
         if (!verticalMode) {
             // One scrolling line cannot show line breaks.
             neonText = neonText.replace('\n', ' ')
@@ -89,6 +91,8 @@ class DisplayActivity : AppCompatActivity() {
             }
 
         contentRoot.setBackgroundColor(bgColor)
+        // The font has to be set before the text is laid out, which measures its width.
+        displayText.typeface = FontStore(this).typeface(font) ?: Typeface.DEFAULT
         displayText.text = neonText
         displayText.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat())
         displayText.setTextColor(fontColor)

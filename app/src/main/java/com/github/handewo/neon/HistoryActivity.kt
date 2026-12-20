@@ -1,6 +1,7 @@
 package com.github.handewo.neon
 
 import android.content.Intent
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.TextUtils
@@ -26,6 +27,8 @@ import kotlinx.coroutines.launch
 class HistoryActivity : AppCompatActivity() {
 
     private lateinit var historyDao: HistoryDao
+    private lateinit var historyStore: HistoryStore
+    private lateinit var fonts: FontStore
     private lateinit var list: LinearLayout
     private lateinit var empty: View
 
@@ -34,7 +37,10 @@ class HistoryActivity : AppCompatActivity() {
         setContentView(R.layout.activity_history)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
-        historyDao = AppDatabase.getDatabase(applicationContext).historyDao()
+        val database = AppDatabase.getDatabase(applicationContext)
+        historyDao = database.historyDao()
+        fonts = FontStore(applicationContext)
+        historyStore = HistoryStore(historyDao, database.editorStatusDao(), fonts)
         list = findViewById(R.id.history_list)
         empty = findViewById(R.id.history_empty)
         show()
@@ -65,6 +71,8 @@ class HistoryActivity : AppCompatActivity() {
             TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, entry.fontSize.toFloat(), metrics)
         val lines = HistoryStyle.lines(entry)
         text.setTextSize(TypedValue.COMPLEX_UNIT_PX, listTextSize)
+        // Each entry is drawn in its own font; one whose file is gone, in the phone's.
+        text.typeface = fonts.typeface(entry.font) ?: Typeface.DEFAULT
         text.setTextColor(entry.fontColor)
         text.setShadowLayer(HistoryStyle.glowRadius(entry, listTextSize, ownTextSize), 0f, 0f, entry.fontColor)
         text.maxLines = lines
@@ -107,7 +115,8 @@ class HistoryActivity : AppCompatActivity() {
             .setMessage(R.string.history_delete_title)
             .setPositiveButton(R.string.history_delete_confirm) { _, _ ->
                 lifecycleScope.launch {
-                    historyDao.delete(entry.id)
+                    // Deleting can leave a font used by nothing.
+                    historyStore.delete(entry.id)
                     show()
                 }
             }
@@ -120,7 +129,7 @@ class HistoryActivity : AppCompatActivity() {
             .setMessage(R.string.history_clear_title)
             .setPositiveButton(R.string.history_clear_confirm) { _, _ ->
                 lifecycleScope.launch {
-                    historyDao.clear()
+                    historyStore.clear()
                     show()
                 }
             }

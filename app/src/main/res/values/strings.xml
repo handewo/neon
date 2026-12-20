@@ -23,6 +23,11 @@
     <string name="vertical">Vertical scroll</string>
     <string name="force_scroll">Force scroll</string>
     <string name="preview">Live preview</string>
+    <string name="font_label">Font</string>
+    <string name="font_default">Default</string>
+    <string name="font_choose_file">Choose a font file…</string>
+    <string name="font_not_a_font">Not a TTF or OTF font file</string>
+    <string name="font_unreadable">The font file could not be opened</string>
     <string name="about_title">About</string>
     <string name="about_version">Version %1$s (%2$s)</string>
     <string name="about_description">A simple app that scrolls text on the full screen, like a neon sign. Ad-free, offline, and needs no permissions.</string>

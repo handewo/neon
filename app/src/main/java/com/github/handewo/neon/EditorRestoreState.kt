@@ -12,7 +12,8 @@ enum class EditorField {
     ORIENTATION,
     VERTICAL_MODE,
     FORCE_SCROLL,
-    PREVIEW
+    PREVIEW,
+    FONT
 }
 
 /**
