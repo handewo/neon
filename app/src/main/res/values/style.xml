@@ -16,4 +16,26 @@
         <item name="iconSize">20dp</item>
         <item name="iconPadding">0dp</item>
     </style>
+
+    <!-- An outlined button of the editor page: Font color and Background, and History. A rounded
+         rectangle, not the pill Material 3 rounds a button into, with the theme's primary color for
+         its text. The text is kept to one line, so a large font on a narrow phone shows an ellipsis
+         instead of a cut word. -->
+    <style name="App.OutlinedButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="cornerRadius">8dp</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">12dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <!-- Bold and Italic (activity_editor.xml): a button of the page that can be on. Off, it is like
+         Font color and Background; on, it is filled with the theme's primary color. The colors are
+         chosen in res/color/, as Material 3 would fill it with a pale container color instead. -->
+    <style name="App.StyleToggleButton" parent="App.OutlinedButton">
+        <item name="android:checkable">true</item>
+        <item name="backgroundTint">@color/style_toggle_background</item>
+        <item name="android:textColor">@color/style_toggle_text</item>
+        <item name="strokeColor">@color/style_toggle_stroke</item>
+    </style>
 </resources>

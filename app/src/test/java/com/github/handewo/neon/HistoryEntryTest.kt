@@ -42,10 +42,12 @@ class HistoryEntryTest {
             entry.copy(orientation = 2),
             entry.copy(verticalMode = true),
             entry.copy(forceScroll = true),
-            entry.copy(font = "a-font")
+            entry.copy(font = "a-font"),
+            entry.copy(bold = true),
+            entry.copy(italic = true)
         )
-        // One different value per setting of the display, the font included.
-        assertEquals(11, others.size)
+        // One different value per setting of the display, the font and its style included.
+        assertEquals(13, others.size)
         others.forEach { other ->
             assertFalse("differing in ${other}", entry.showsTheSameAs(other))
             assertFalse(other.showsTheSameAs(entry))
@@ -76,6 +78,8 @@ class HistoryEntryTest {
         assertEquals(entry.verticalMode, status.verticalMode)
         assertEquals(entry.forceScroll, status.forceScroll)
         assertEquals(entry.font, status.font)
+        assertEquals(entry.bold, status.bold)
+        assertEquals(entry.italic, status.italic)
         assertTrue(entry.showsTheSameAs(status.toHistoryEntry()))
     }
 
@@ -86,5 +90,16 @@ class HistoryEntryTest {
         assertEquals("a-font", withFont.toStatus().font)
         assertEquals("a-font", withFont.toStatus().toHistoryEntry().font)
         assertEquals(null, entry.toStatus().font)
+    }
+
+    @Test
+    fun theStyleTravelsWithTheConfiguration() {
+        val styled = entry.copy(bold = true, italic = true)
+
+        assertEquals(true, styled.toStatus().bold)
+        assertEquals(true, styled.toStatus().italic)
+        assertTrue(styled.showsTheSameAs(styled.toStatus().toHistoryEntry()))
+        assertEquals(false, entry.toStatus().bold)
+        assertEquals(false, entry.toStatus().italic)
     }
 }

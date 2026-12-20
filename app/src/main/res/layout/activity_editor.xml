@@ -16,7 +16,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingBottom="88dp">
-
         <!-- The text box, in the frame of a text field. With Live preview on, the frame is the box itself,
              edge to edge, in its size, colors and scrolling, drawn without outline or corners: it is
              the display's preview. Switched off, it is an outlined text field to type a long text by.
@@ -77,6 +76,7 @@
                 android:layout_gravity="end"
                 android:checked="true"/>
         </LinearLayout>
+
         <LinearLayout
             android:id="@+id/seekbarWrapper"
             android:layout_width="match_parent"
@@ -179,6 +179,101 @@
                 app:labelBehavior="floating" />
         </LinearLayout>
         </LinearLayout>
+
+        <!-- Font color and Background, and under them Bold and Italic: four buttons of one size in two
+             rows of two, as wide as the fields under them, so their edges line up with the page's. -->
+        <LinearLayout
+            android:id="@+id/color_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/seekbarWrapper"
+            android:layout_marginStart="13dp"
+            android:layout_marginEnd="13dp"
+            android:layout_marginVertical="2dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/font_color_button"
+                style="@style/App.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="5dp"
+                android:layout_weight="1"
+                android:text="@string/font_color" />
+
+            <Button
+                android:id="@+id/background_color_button"
+                style="@style/App.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="5dp"
+                android:layout_weight="1"
+                android:text="@string/background_color" />
+        </LinearLayout>
+
+        <!-- The style of the text, on the line under the color buttons: each button can be on by
+             itself, and both can be, so the text is bold, italic, or bold and italic. Filled with the
+             theme's primary color while on. -->
+        <LinearLayout
+            android:id="@+id/text_style_buttons"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/color_button"
+            android:layout_marginStart="13dp"
+            android:layout_marginEnd="13dp"
+            android:layout_marginVertical="2dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/bold_button"
+                style="@style/App.StyleToggleButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="5dp"
+                android:layout_weight="1"
+                android:text="@string/bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/italic_button"
+                style="@style/App.StyleToggleButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="5dp"
+                android:layout_weight="1"
+                android:text="@string/italic" />
+        </LinearLayout>
+
+        <!-- The font the text is drawn in: the phone's own, or a font file picked from the phone. -->
+        <LinearLayout
+            android:id="@+id/font_layout"
+            android:layout_width="match_parent"
+            android:layout_height="65dp"
+            android:layout_below="@id/text_style_buttons"
+            android:layout_centerHorizontal="true"
+            android:layout_marginStart="13dp"
+            android:layout_marginEnd="13dp"
+            android:layout_marginVertical="5dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/font_text"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:hintTextAppearance="@style/App.hintTextAppearance"
+                android:hint="@string/font_label">
+
+                <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                    android:id="@+id/font_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:inputType="none"
+                    android:maxLines="1" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+
         <LinearLayout
             android:id="@+id/orientation_layout"
             style="?android:attr/switchStyle"
@@ -186,7 +281,7 @@
             android:layout_height="65sp"
             android:layout_marginStart="13dp"
             android:layout_marginEnd="13dp"
-            android:layout_below="@id/seekbarWrapper"
+            android:layout_below="@id/font_layout"
             android:layout_centerHorizontal="true"
             android:layout_marginVertical="5sp"
             android:gravity="center_vertical"
@@ -211,39 +306,11 @@
         </LinearLayout>
 
         <LinearLayout
-            android:id="@+id/color_button"
-            style="?android:attr/buttonBarStyle"
-            android:layout_width="wrap_content"
-            android:layout_height="50sp"
-            android:layout_below="@id/orientation_layout"
-            android:layout_centerHorizontal="true"
-            android:layout_marginVertical="5sp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/font_color_button"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="40sp"
-                android:text="@string/font_color" />
-
-            <Button
-                android:id="@+id/background_color_button"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="40sp"
-                android:text="@string/background_color" />
-        </LinearLayout>
-
-        <LinearLayout
             android:id="@+id/linear_switch_wrapper"
             style="?android:attr/switchStyle"
             android:layout_width="match_parent"
             android:layout_height="50sp"
-            android:layout_below="@id/color_button"
+            android:layout_below="@id/orientation_layout"
             android:layout_centerHorizontal="true"
             android:layout_marginVertical="5sp"
             android:gravity="center_vertical"
@@ -326,44 +393,13 @@
                 android:layout_gravity="end"/>
         </LinearLayout>
 
-        <!-- The font the text is drawn in: the phone's own, or a font file picked from the phone. -->
-        <LinearLayout
-            android:id="@+id/font_layout"
-            android:layout_width="match_parent"
-            android:layout_height="65dp"
-            android:layout_below="@id/linear_force_scroll_wrapper"
-            android:layout_centerHorizontal="true"
-            android:layout_marginStart="13dp"
-            android:layout_marginEnd="13dp"
-            android:layout_marginVertical="5dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/font_text"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:hintTextAppearance="@style/App.hintTextAppearance"
-                android:hint="@string/font_label">
-
-                <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                    android:id="@+id/font_view"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:inputType="none"
-                    android:maxLines="1" />
-            </com.google.android.material.textfield.TextInputLayout>
-        </LinearLayout>
-
         <!-- What went on display before comes back from here. -->
         <Button
             android:id="@+id/history_button"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+            style="@style/App.OutlinedButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_below="@id/font_layout"
+            android:layout_below="@id/linear_force_scroll_wrapper"
             android:layout_centerHorizontal="true"
             android:text="@string/history_title"
             app:icon="@drawable/ic_history"

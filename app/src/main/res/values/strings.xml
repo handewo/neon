@@ -26,6 +26,8 @@
     <string name="font_label">Font</string>
     <string name="font_default">Default</string>
     <string name="font_choose_file">Choose a font file…</string>
+    <string name="bold">Bold</string>
+    <string name="italic">Italic</string>
     <string name="font_not_a_font">Not a TTF or OTF font file</string>
     <string name="font_unreadable">The font file could not be opened</string>
     <string name="about_title">About</string>

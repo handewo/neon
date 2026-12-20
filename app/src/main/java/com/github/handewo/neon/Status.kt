@@ -27,6 +27,9 @@ data class EditorStatus(
      * own font.
      */
     val font: String? = null,
+    /** Whether the text is drawn bold, and whether italic: either, both or neither. */
+    val bold: Boolean = false,
+    val italic: Boolean = false,
     /**
      * Whether the editor's text box shows the text the way the display will: in its size, its
      * colors and its scrolling. It is an editor setting only: neither the display nor the
@@ -60,6 +63,8 @@ fun Intent.putStatus(status: EditorStatus) {
     putExtra("VERTICAL_MODE", status.verticalMode)
     putExtra("FORCE_SCROLL", status.forceScroll)
     putExtra("FONT_ID", status.font)
+    putExtra("BOLD", status.bold)
+    putExtra("ITALIC", status.italic)
 }
 
 /** The configuration in those extras, or null when the Intent carries none. */
@@ -77,7 +82,9 @@ fun Intent.getStatus(): EditorStatus? {
         orientation = getIntExtra("ORIENTATION", 0),
         verticalMode = getBooleanExtra("VERTICAL_MODE", false),
         forceScroll = getBooleanExtra("FORCE_SCROLL", false),
-        font = getStringExtra("FONT_ID")
+        font = getStringExtra("FONT_ID"),
+        bold = getBooleanExtra("BOLD", false),
+        italic = getBooleanExtra("ITALIC", false)
     )
 }
 
@@ -91,7 +98,7 @@ interface EditorStatusDao {
     suspend fun getLastStatus(): EditorStatus?
 }
 
-@Database(entities = [EditorStatus::class, HistoryEntry::class], version = 9)
+@Database(entities = [EditorStatus::class, HistoryEntry::class], version = 10)
 abstract class AppDatabase : androidx.room.RoomDatabase() {
     abstract fun editorStatusDao(): EditorStatusDao
     abstract fun historyDao(): HistoryDao
@@ -114,6 +121,7 @@ abstract class AppDatabase : androidx.room.RoomDatabase() {
                     .addMigrations(MIGRATION_6_7)
                     .addMigrations(MIGRATION_7_8)
                     .addMigrations(MIGRATION_8_9)
+                    .addMigrations(MIGRATION_9_10)
                     .build()
                 INSTANCE = instance
                 instance
@@ -190,5 +198,15 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         // Null is the phone's own font, which every configuration had before a font could be chosen.
         db.execSQL("ALTER TABLE editor_status ADD COLUMN font TEXT")
         db.execSQL("ALTER TABLE history ADD COLUMN font TEXT")
+    }
+}
+
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // Off, as every configuration was drawn before the buttons existed.
+        db.execSQL("ALTER TABLE editor_status ADD COLUMN bold INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE editor_status ADD COLUMN italic INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE history ADD COLUMN bold INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE history ADD COLUMN italic INTEGER NOT NULL DEFAULT 0")
     }
 }

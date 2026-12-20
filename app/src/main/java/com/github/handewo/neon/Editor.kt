@@ -21,6 +21,7 @@ import androidx.core.view.WindowCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.google.android.material.slider.Slider
@@ -70,6 +71,8 @@ class EditorActivity : AppCompatActivity() {
     private lateinit var verticalSwitch: SwitchMaterial
     private lateinit var forceScrollSwitch: SwitchMaterial
     private lateinit var previewSwitch: SwitchMaterial
+    private lateinit var boldButton: MaterialButton
+    private lateinit var italicButton: MaterialButton
     private lateinit var fontMenu: MaterialAutoCompleteTextView
     private lateinit var fontStore: FontStore
     private lateinit var orientationMenu: MaterialAutoCompleteTextView
@@ -93,6 +96,9 @@ class EditorActivity : AppCompatActivity() {
     private var forceScroll: Boolean = false
     /** The id of the font file the text is drawn in (see [FontStore]), or null for the phone's own font. */
     private var font: String? = null
+    /** Whether the text is drawn bold, and whether italic: either, both or neither. */
+    private var bold: Boolean = false
+    private var italic: Boolean = false
     /** Whether the text box is the display's preview, or a plain editor at a comfortable size. */
     private var preview: Boolean = true
     /** The text color of the theme, which the box has as a plain editor. */
@@ -132,9 +138,12 @@ class EditorActivity : AppCompatActivity() {
         textLayout.boxBackgroundColor = bgColor
     }
 
-    /** The chosen font goes on the text box only while it is the preview. */
+    /** The chosen font and its style go on the text box only while it is the preview. */
     private fun updateEditorTypeface() {
-        editText?.typeface = if (preview) fontStore.typeface(font) ?: Typeface.DEFAULT else Typeface.DEFAULT
+        editText?.setTypeface(
+            if (preview) fontStore.typeface(font) ?: Typeface.DEFAULT else Typeface.DEFAULT,
+            textStyle(preview && bold, preview && italic)
+        )
         // Lines are higher or lower in another font, so the box is laid out again, now and once
         // more after that layout, when the new line height is known.
         textScroller?.refresh()
@@ -347,6 +356,16 @@ class EditorActivity : AppCompatActivity() {
         forceScrollSwitch.isChecked = value
     }
 
+    private fun showBold(value: Boolean) {
+        bold = value
+        boldButton.isChecked = value
+    }
+
+    private fun showItalic(value: Boolean) {
+        italic = value
+        italicButton.isChecked = value
+    }
+
     /** A stored value is limited to what its slider can show. */
     private fun withinSlider(value: Int, slider: Slider): Float =
         value.toFloat().coerceIn(slider.valueFrom, slider.valueTo)
@@ -374,6 +393,8 @@ class EditorActivity : AppCompatActivity() {
             showVerticalMode(status.verticalMode)
             showForceScroll(status.forceScroll)
             showFont(status.font)
+            showBold(status.bold)
+            showItalic(status.italic)
             fontColor = status.fontColor
             bgColor = status.bgColor
         }
@@ -399,7 +420,9 @@ class EditorActivity : AppCompatActivity() {
         verticalMode = verticalMode,
         forceScroll = forceScroll,
         preview = preview,
-        font = font
+        font = font,
+        bold = bold,
+        italic = italic
     )
 
     /** The font the stored settings were last saved with, to tell when a save leaves a font unused. */
@@ -439,6 +462,8 @@ class EditorActivity : AppCompatActivity() {
         verticalSwitch = findViewById(R.id.vertical_switch)
         forceScrollSwitch = findViewById(R.id.force_scroll_switch)
         previewSwitch = findViewById(R.id.preview_switch)
+        boldButton = findViewById(R.id.bold_button)
+        italicButton = findViewById(R.id.italic_button)
         fontMenu = findViewById(R.id.font_view)
         fontStore = FontStore(applicationContext)
         shadowSeekBar = findViewById(R.id.shadow_seekbar)
@@ -502,6 +527,8 @@ class EditorActivity : AppCompatActivity() {
                     restore(EditorField.VERTICAL_MODE) { showVerticalMode(lastStatus.verticalMode) }
                     restore(EditorField.FORCE_SCROLL) { showForceScroll(lastStatus.forceScroll) }
                     restore(EditorField.FONT) { showFont(lastStatus.font) }
+                    restore(EditorField.BOLD) { showBold(lastStatus.bold) }
+                    restore(EditorField.ITALIC) { showItalic(lastStatus.italic) }
                     restore(EditorField.PREVIEW) { showPreview(lastStatus.preview) }
                     restore(EditorField.FONT_COLOR) { fontColor = lastStatus.fontColor }
                     restore(EditorField.BG_COLOR) { bgColor = lastStatus.bgColor }
@@ -569,6 +596,21 @@ class EditorActivity : AppCompatActivity() {
         forceScrollSwitch.setOnCheckedChangeListener { _, isChecked ->
             restoreState.onEdited(EditorField.FORCE_SCROLL)
             forceScroll = isChecked
+            updateScroller()
+        }
+
+        // Each can be on by itself, and both can be: the text is then drawn bold, italic, or
+        // bold and italic.
+        boldButton.addOnCheckedChangeListener { _, isChecked ->
+            restoreState.onEdited(EditorField.BOLD)
+            bold = isChecked
+            updateEditorTypeface()
+            updateScroller()
+        }
+        italicButton.addOnCheckedChangeListener { _, isChecked ->
+            restoreState.onEdited(EditorField.ITALIC)
+            italic = isChecked
+            updateEditorTypeface()
             updateScroller()
         }
 
@@ -644,7 +686,9 @@ class EditorActivity : AppCompatActivity() {
             shadowSeekBar,
             cutoutSwitch,
             verticalSwitch,
-            forceScrollSwitch
+            forceScrollSwitch,
+            boldButton,
+            italicButton
         )
             .forEach { leaveTextBoxOnTouch(it) }
     }

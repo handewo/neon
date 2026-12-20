@@ -34,6 +34,9 @@ data class HistoryEntry(
      * own font.
      */
     val font: String? = null,
+    /** Whether the text was drawn bold, and whether italic: either, both or neither. */
+    val bold: Boolean = false,
+    val italic: Boolean = false,
     /**
      * No longer used: the "Max line number" setting is gone, and the number of lines comes
      * from the text. The column stays in the database, so the entity has to have the field.
@@ -57,7 +60,9 @@ data class HistoryEntry(
             orientation == other.orientation &&
             verticalMode == other.verticalMode &&
             forceScroll == other.forceScroll &&
-            font == other.font
+            font == other.font &&
+            bold == other.bold &&
+            italic == other.italic
 }
 
 /** The editor's configuration of this entry. */
@@ -73,7 +78,9 @@ fun HistoryEntry.toStatus() = EditorStatus(
     orientation = orientation,
     verticalMode = verticalMode,
     forceScroll = forceScroll,
-    font = font
+    font = font,
+    bold = bold,
+    italic = italic
 )
 
 /** The history's copy of an editor configuration. */
@@ -88,7 +95,9 @@ fun EditorStatus.toHistoryEntry() = HistoryEntry(
     orientation = orientation,
     verticalMode = verticalMode,
     forceScroll = forceScroll,
-    font = font
+    font = font,
+    bold = bold,
+    italic = italic
 )
 
 @Dao

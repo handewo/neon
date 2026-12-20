@@ -71,8 +71,8 @@ class HistoryActivity : AppCompatActivity() {
             TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, entry.fontSize.toFloat(), metrics)
         val lines = HistoryStyle.lines(entry)
         text.setTextSize(TypedValue.COMPLEX_UNIT_PX, listTextSize)
-        // Each entry is drawn in its own font; one whose file is gone, in the phone's.
-        text.typeface = fonts.typeface(entry.font) ?: Typeface.DEFAULT
+        // Each entry is drawn in its own font and style; a font whose file is gone is the phone's.
+        text.setTypeface(fonts.typeface(entry.font) ?: Typeface.DEFAULT, textStyle(entry.bold, entry.italic))
         text.setTextColor(entry.fontColor)
         text.setShadowLayer(HistoryStyle.glowRadius(entry, listTextSize, ownTextSize), 0f, 0f, entry.fontColor)
         text.maxLines = lines
