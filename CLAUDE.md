@@ -57,6 +57,10 @@ Notes:
 5. `Status.kt` contains the Room `EditorStatus` entity, DAO, database, and migrations. There is only **one row, with `id = 1`**.
 6. At the end of the editor page is **History**, a button that starts `HistoryActivity` (`HistoryActivity.kt`): every kept configuration, the newest first, each drawn in its own style at one font size (`HistoryStyle` in `History.kt`). Tapping an entry returns it to the editor, which puts it on every control through `loadStatus()` and saves it. Deleting an entry and clearing the history both ask first.
 
+### What a fresh install starts with
+
+On a phone that has stored nothing yet the editor shows "Hello" at a font size of 100 with a shadow of 17, in `#F56C6C` on a background of `#686DE0`: the look of the store screenshots. The first launch writes these values into the row with `id = 1`, and from then on what was stored counts; an update never changes them. The defaults are written in three places that have to agree: the editor's initial fields in `Editor.kt`, the sliders' `android:value` in `activity_editor.xml`, and what `DisplayActivity` and `Intent.getStatus()` read when an extra is missing. Both colors are among `PICKER_COLORS`, so each picker opens with its swatch ticked.
+
 ### Persistence
 
 - Database: `editor_database`, schema version **10**, built in `AppDatabase.getDatabase()`.

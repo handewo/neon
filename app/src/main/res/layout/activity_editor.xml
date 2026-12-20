@@ -110,7 +110,7 @@
                 android:contentDescription="@string/font_size"
                 app:trackHeight="12dp"
                 app:thumbHeight="25dp"
-                android:value="50"
+                android:value="100"
                 android:valueFrom="10"
                 android:valueTo="500"
                 app:labelBehavior="floating" />
@@ -173,7 +173,7 @@
                 android:contentDescription="@string/shadow"
                 app:trackHeight="12dp"
                 app:thumbHeight="25dp"
-                android:value="30"
+                android:value="17"
                 android:valueFrom="0"
                 android:valueTo="150"
                 app:labelBehavior="floating" />

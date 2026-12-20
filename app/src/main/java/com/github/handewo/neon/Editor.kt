@@ -60,7 +60,10 @@ class EditorActivity : AppCompatActivity() {
         if (restoreState.shouldRestore(field)) apply()
     }
 
-    private var fontSize = 60 // Initial font size
+    // What a phone that has stored nothing yet starts with, 100 sp here and the colors and the shadow
+    // further down: the look of the store screenshots. The sliders' values in the layout and the
+    // fallbacks in DisplayActivity and Intent.getStatus() have to agree with these.
+    private var fontSize = 100
     private var editText: TextInputEditText? = null
     private lateinit var textLayout: TextInputLayout
     private var textScroller: TextScroller? = null
@@ -88,8 +91,8 @@ class EditorActivity : AppCompatActivity() {
     private val openFontFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) importFont(uri)
     }
-    private var fontColor = 0xFF000000.toInt()
-    private var bgColor = 0xFFFFFFFF.toInt()
+    private var fontColor = 0xFFF56C6C.toInt()
+    private var bgColor = 0xFF686DE0.toInt()
     private var speed: Long = 200
     private var cutout: Boolean = false
     private var verticalMode: Boolean = false
@@ -117,7 +120,7 @@ class EditorActivity : AppCompatActivity() {
     private var fieldPaddingBottom = 0
     /** What Enter does in the box as its layout gives it, which the preview keeps. */
     private var boxImeOptions = 0
-    private var shadow = 30f
+    private var shadow = 17f
     private var orientation = 0
 
 
