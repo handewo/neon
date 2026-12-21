@@ -2,6 +2,17 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <!-- Export and Import are backups (issue #4): a YAML file with the settings and the history. -->
+    <item
+        android:id="@+id/action_export"
+        android:title="@string/export_title"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_import"
+        android:title="@string/import_title"
+        app:showAsAction="never" />
+
     <item
         android:id="@+id/action_about"
         android:title="@string/about_title"

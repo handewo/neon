@@ -48,6 +48,20 @@ data class EditorStatus(
 const val OLD_MAX_LINE = 3
 
 /**
+ * What a phone that has stored nothing yet starts with: the look of the store screenshots. The
+ * editor's initial values take them from here, and so does what the display and [Intent.getStatus]
+ * read when an extra is missing, and what a backup holds nowhere else (see [BackupFile]). The
+ * sliders' `android:value` in the layout have to agree with them.
+ */
+object Defaults {
+    const val FONT_SIZE = 100
+    val FONT_COLOR = 0xFFF56C6C.toInt()
+    const val SPEED = 200L
+    val BG_COLOR = 0xFF686DE0.toInt()
+    const val SHADOW = 17f
+}
+
+/**
  * Writes a configuration to the Intent extras the display reads. The keys are the contract
  * between Editor.kt and Display.kt, listed in CLAUDE.md; DisplayActivity reads them by name.
  */
@@ -73,12 +87,12 @@ fun Intent.getStatus(): EditorStatus? {
     return EditorStatus(
         id = 1,
         text = getStringExtra("NEON_TEXT") ?: "",
-        fontSize = getIntExtra("FONT_SIZE", 100),
-        fontColor = getIntExtra("FONT_COLOR", 0xFFF56C6C.toInt()),
-        speed = getLongExtra("SPEED", 200L),
-        bgColor = getIntExtra("BG_COLOR", 0xFF686DE0.toInt()),
+        fontSize = getIntExtra("FONT_SIZE", Defaults.FONT_SIZE),
+        fontColor = getIntExtra("FONT_COLOR", Defaults.FONT_COLOR),
+        speed = getLongExtra("SPEED", Defaults.SPEED),
+        bgColor = getIntExtra("BG_COLOR", Defaults.BG_COLOR),
         cutout = getBooleanExtra("CUTOUT", false),
-        shadow = getFloatExtra("SHADOW", 17f),
+        shadow = getFloatExtra("SHADOW", Defaults.SHADOW),
         orientation = getIntExtra("ORIENTATION", 0),
         verticalMode = getBooleanExtra("VERTICAL_MODE", false),
         forceScroll = getBooleanExtra("FORCE_SCROLL", false),

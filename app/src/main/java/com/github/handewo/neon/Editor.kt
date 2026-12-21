@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.text.format.Formatter
 import android.util.TypedValue
 import android.view.Menu
 import android.view.MenuItem
@@ -16,12 +17,17 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
+import android.widget.TextView
+import androidx.annotation.StringRes
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.checkbox.MaterialCheckBox
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.google.android.material.slider.Slider
@@ -30,7 +36,9 @@ import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.math.RoundingMode
 import java.text.NumberFormat
 
@@ -39,6 +47,12 @@ private const val BOX_MARGIN_DP = 13
 
 /** The space above the text field's frame, so that its label does not touch the app bar. */
 private const val BOX_TOP_MARGIN_DP = 8
+
+/**
+ * The document type a backup is saved as. Android does not know it, which keeps the file picker
+ * from replacing the name's ".yaml" by what it knows for a type.
+ */
+private const val BACKUP_MIME = "application/yaml"
 
 class EditorActivity : AppCompatActivity() {
 
@@ -60,10 +74,8 @@ class EditorActivity : AppCompatActivity() {
         if (restoreState.shouldRestore(field)) apply()
     }
 
-    // What a phone that has stored nothing yet starts with, 100 sp here and the colors and the shadow
-    // further down: the look of the store screenshots. The sliders' values in the layout and the
-    // fallbacks in DisplayActivity and Intent.getStatus() have to agree with these.
-    private var fontSize = 100
+    // What a phone that has stored nothing yet starts with, until the stored settings are read.
+    private var fontSize = Defaults.FONT_SIZE
     private var editText: TextInputEditText? = null
     private lateinit var textLayout: TextInputLayout
     private var textScroller: TextScroller? = null
@@ -91,9 +103,48 @@ class EditorActivity : AppCompatActivity() {
     private val openFontFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) importFont(uri)
     }
-    private var fontColor = 0xFFF56C6C.toInt()
-    private var bgColor = 0xFF686DE0.toInt()
-    private var speed: Long = 200
+
+    private lateinit var backupStore: BackupStore
+
+    /** What was chosen in the Export dialog, until the file picker has returned. */
+    private var exportChoice: ExportChoice? = null
+
+    /**
+     * Android can end this activity while the file picker is open, and build it again for the
+     * file picked. The choice travels in the instance state, so that it is not lost then.
+     */
+    private class ExportChoice(val settings: Boolean, val history: Boolean, val fonts: Boolean) {
+        fun into(bundle: Bundle) {
+            bundle.putBoolean("settings", settings)
+            bundle.putBoolean("history", history)
+            bundle.putBoolean("fonts", fonts)
+        }
+
+        companion object {
+            fun from(bundle: Bundle?): ExportChoice? = bundle?.let {
+                ExportChoice(it.getBoolean("settings"), it.getBoolean("history"), it.getBoolean("fonts"))
+            }
+        }
+    }
+
+    /**
+     * Saves a backup where the user says. The file picker makes the document and gives it here;
+     * what goes into it was chosen before.
+     */
+    private val createBackupFile = registerForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_MIME)) { uri ->
+        // Without the choice, which can happen only when its state was lost, the settings and the history go in.
+        val choice = exportChoice ?: ExportChoice(settings = true, history = true, fonts = false)
+        exportChoice = null
+        if (uri != null) exportBackup(uri, choice)
+    }
+
+    /** Opens the system's file picker for a backup; the file picked comes back through it. */
+    private val openBackupFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) readBackup(uri)
+    }
+    private var fontColor = Defaults.FONT_COLOR
+    private var bgColor = Defaults.BG_COLOR
+    private var speed: Long = Defaults.SPEED
     private var cutout: Boolean = false
     private var verticalMode: Boolean = false
     private var forceScroll: Boolean = false
@@ -120,7 +171,7 @@ class EditorActivity : AppCompatActivity() {
     private var fieldPaddingBottom = 0
     /** What Enter does in the box as its layout gives it, which the preview keeps. */
     private var boxImeOptions = 0
-    private var shadow = 17f
+    private var shadow = Defaults.SHADOW
     private var orientation = 0
 
 
@@ -381,12 +432,14 @@ class EditorActivity : AppCompatActivity() {
 
     /**
      * Puts a configuration on every control, as if the user had chosen it: this is what
-     * picking an entry in the history does.
+     * picking an entry in the history does, and importing settings. The history does not say
+     * whether the box is the preview, so only [withPreview] puts that on the switch.
      */
-    private fun loadStatus(status: EditorStatus) {
+    private fun loadStatus(status: EditorStatus, withPreview: Boolean = false) {
         // A configuration asked for outranks anything a restore still in flight might apply.
         EditorField.entries.forEach(restoreState::onEdited)
         restoreState.withStoredValues {
+            if (withPreview) showPreview(status.preview)
             showText(status.text)
             showFontSize(withinSlider(status.fontSize, fontSizeSeekBar))
             showSpeed(withinSlider(status.speed, speedSeekBar).toLong())
@@ -469,6 +522,8 @@ class EditorActivity : AppCompatActivity() {
         italicButton = findViewById(R.id.italic_button)
         fontMenu = findViewById(R.id.font_view)
         fontStore = FontStore(applicationContext)
+        backupStore = BackupStore(applicationContext, fontStore)
+        exportChoice = ExportChoice.from(savedInstanceState?.getBundle("export_choice"))
         shadowSeekBar = findViewById(R.id.shadow_seekbar)
         orientationMenu = findViewById(R.id.orientation_view)
         val database = AppDatabase.getDatabase(applicationContext)
@@ -701,12 +756,230 @@ class EditorActivity : AppCompatActivity() {
         return true
     }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == R.id.action_about) {
-            startActivity(Intent(this, AboutActivity::class.java))
-            return true
+    // ---- Export and Import in the menu: backups (issue #4) ----
+
+    /** Asks what goes into the backup, then has the user say where it is saved. */
+    private fun askWhatToExport() {
+        lifecycleScope.launch {
+            val history = historyStore.all()
+            // A font is what makes a backup large, so the box says how large. A font is read only when it goes into the file.
+            val fonts = backupStore.fontsOf(currentStatus(), history).map { it.size }
+            askWhichParts(
+                title = R.string.export_title, hint = 0, settings = true, historyCount = history.size,
+                fontSizes = fonts, fontsTicked = false
+            ) { settings, withHistory, withFonts ->
+                exportChoice = ExportChoice(settings, withHistory, withFonts)
+                createBackupFile.launch(getString(R.string.backup_file_name))
+            }
         }
-        return super.onOptionsItemSelected(item)
+    }
+
+    /**
+     * Writes the backup to the file that was picked. The work is not this activity's: the file is
+     * written out even if the activity is gone meanwhile.
+     */
+    private fun exportBackup(uri: Uri, choice: ExportChoice) {
+        val settings = currentStatus().takeIf { choice.settings }
+        applicationScope.launch {
+            val saved = try {
+                val history = if (choice.history) historyStore.all() else null
+                // The fonts are those the settings and the history are drawn in, as the box said,
+                // whichever of the two goes into the file.
+                val fonts = if (choice.fonts) backupStore.fontsOf(currentStatus(), historyStore.all()) else listOf()
+                backupStore.write(uri, Backup(settings, history, fonts))
+                true
+            } catch (e: Exception) {
+                false
+            }
+            withContext(Dispatchers.Main.immediate) {
+                if (isDestroyed) return@withContext
+                tell(getString(if (saved) R.string.backup_saved else R.string.backup_not_saved))
+            }
+        }
+    }
+
+    /** Reads the backup that was picked, and asks what of it to bring in. */
+    private fun readBackup(uri: Uri) {
+        showBackupProgress(R.string.backup_reading)
+        applicationScope.launch {
+            var wrong: NotABackup? = null
+            val backup = try {
+                backupStore.read(uri)
+            } catch (e: NotABackup) {
+                wrong = e
+                null
+            } catch (e: Exception) {
+                // Gone since it was picked, or no file to read.
+                null
+            }
+            withContext(Dispatchers.Main.immediate) {
+                if (isDestroyed) return@withContext
+                doneWithBackupProgress()
+                if (backup != null) askWhatToImport(backup) else tell(wrong?.let { messageOf(it) } ?: getString(R.string.backup_unreadable))
+            }
+        }
+    }
+
+    /** Asks what of the backup [backup] to bring in. */
+    private fun askWhatToImport(backup: Backup) {
+        val history = backup.history
+        if (backup.settings == null && history == null && backup.fonts.isEmpty()) {
+            tell(getString(R.string.backup_nothing_to_import))
+            return
+        }
+        askWhichParts(
+            title = R.string.import_title, hint = R.string.backup_import_hint,
+            settings = backup.settings != null, historyCount = history?.size,
+            fontSizes = backup.fonts.map { it.size }, fontsTicked = true
+        ) { settings, withHistory, withFonts -> importBackup(backup, settings, withHistory, withFonts) }
+    }
+
+    /** Brings the chosen parts of the backup into the app: its fonts, then the history, then the settings. */
+    private fun importBackup(backup: Backup, settings: Boolean, history: Boolean, fonts: Boolean) {
+        showBackupProgress(R.string.backup_importing)
+        applicationScope.launch {
+            var brought: HistoryStore.Brought? = null
+            var fontsStored = 0
+            val failed = try {
+                if (fonts) fontsStored = backupStore.store(backup.fonts)
+                // The file lists the newest first; adding the oldest first keeps it that way.
+                if (history) brought = historyStore.bring(backup.history.orEmpty().asReversed())
+                false
+            } catch (e: Exception) {
+                // The database can fail. The settings are not put on the controls then, as
+                // imported, and the dialog that says the app is working must not stay for good.
+                true
+            }
+            withContext(Dispatchers.Main.immediate) {
+                if (isDestroyed) return@withContext
+                doneWithBackupProgress()
+                if (failed) {
+                    tell(getString(R.string.backup_not_imported))
+                    return@withContext
+                }
+                if (settings) loadStatus(backup.settings!!, withPreview = true)
+                tell(importedMessage(settings, brought, if (fonts) fontsStored else null))
+            }
+        }
+    }
+
+    /**
+     * A dialog with a box for each part of a backup that there is, for the user to choose what is
+     * exported or imported; [chosen] gets the choice. [hint], when it is not 0, is said above the
+     * boxes. The fonts are a box when [fontSizes] is not empty, ticked or not as [fontsTicked]
+     * says. The boxes are a view of the dialog's own, as a Material dialog shows either its
+     * message or its list, never both. Nothing can be confirmed with no part chosen.
+     */
+    private fun askWhichParts(
+        @StringRes title: Int,
+        @StringRes hint: Int,
+        settings: Boolean,
+        historyCount: Int?,
+        fontSizes: List<Long>,
+        fontsTicked: Boolean,
+        chosen: (settings: Boolean, history: Boolean, fonts: Boolean) -> Unit
+    ) {
+        val view = layoutInflater.inflate(R.layout.dialog_backup_parts, null)
+        val said = view.findViewById<TextView>(R.id.backup_parts_hint)
+        if (hint == 0) said.visibility = View.GONE else said.visibility = View.VISIBLE.also { said.setText(hint) }
+        // Each box, with whether it is the Settings box and whether it is the Fonts box.
+        val boxes = ArrayList<Pair<Pair<Boolean, Boolean>, MaterialCheckBox>>()
+        if (settings) {
+            boxes += (true to false) to view.findViewById<MaterialCheckBox>(R.id.backup_part_settings).apply {
+                visibility = View.VISIBLE
+                isChecked = true
+            }
+        }
+        if (historyCount != null) {
+            boxes += (false to false) to view.findViewById<MaterialCheckBox>(R.id.backup_part_history).apply {
+                visibility = View.VISIBLE
+                text = getString(R.string.backup_part_history, historyCount)
+                isChecked = true
+            }
+        }
+        if (fontSizes.isNotEmpty()) {
+            boxes += (false to true) to view.findViewById<MaterialCheckBox>(R.id.backup_part_fonts).apply {
+                visibility = View.VISIBLE
+                text = getString(R.string.backup_part_fonts, fontSizes.size, Formatter.formatShortFileSize(this@EditorActivity, fontSizes.sum()))
+                isChecked = fontsTicked
+            }
+        }
+        var dialog: AlertDialog? = null
+        boxes.forEach { (_, box) ->
+            box.setOnCheckedChangeListener { _, _ ->
+                dialog?.getButton(AlertDialog.BUTTON_POSITIVE)?.isEnabled = boxes.any { it.second.isChecked }
+            }
+        }
+        dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setView(view)
+            .setPositiveButton(title) { _, _ ->
+                val choice = boxes.filter { it.second.isChecked }
+                chosen(
+                    choice.any { it.first.first },
+                    choice.any { !it.first.first && !it.first.second },
+                    choice.any { it.first.second }
+                )
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        dialog.show()
+    }
+
+    private fun messageOf(notABackup: NotABackup): String = when (notABackup.problem) {
+        Problem.NOT_A_BACKUP -> getString(R.string.backup_not_a_backup, getString(R.string.app_name))
+        Problem.NEWER -> getString(R.string.backup_newer, getString(R.string.app_name))
+        Problem.INVALID -> getString(R.string.backup_invalid, notABackup.where)
+        Problem.TOO_LARGE -> getString(R.string.backup_too_large)
+        Problem.TOO_LONG_A_LINE -> getString(R.string.backup_long_line)
+    }
+
+    /** What the history and the fonts got, and that the settings were replaced, as one line. */
+    private fun importedMessage(settings: Boolean, brought: HistoryStore.Brought?, fontsStored: Int?): String {
+        val parts = mutableListOf<String>()
+        if (settings) parts += getString(R.string.backup_imported_settings)
+        if (brought != null) {
+            parts += resources.getQuantityString(R.plurals.backup_imported_entries, brought.added, brought.added)
+            if (brought.alreadyThere > 0) {
+                parts += resources.getQuantityString(R.plurals.backup_entries_already_there, brought.alreadyThere, brought.alreadyThere)
+            }
+        }
+        if (fontsStored != null) {
+            parts += resources.getQuantityString(R.plurals.backup_imported_fonts, fontsStored, fontsStored)
+        }
+        return parts.joinToString(" · ")
+    }
+
+    private fun tell(text: CharSequence) {
+        Snackbar.make(findViewById(R.id.editor_scroll), text, Snackbar.LENGTH_LONG).show()
+    }
+
+    private var backupProgress: AlertDialog? = null
+
+    /** A dialog that cannot be dismissed, saying that the app is working on a backup. */
+    private fun showBackupProgress(@StringRes message: Int) {
+        val view = layoutInflater.inflate(R.layout.dialog_backup_progress, null)
+        view.findViewById<TextView>(R.id.backup_progress_text).setText(message)
+        backupProgress = MaterialAlertDialogBuilder(this)
+            .setView(view)
+            .setCancelable(false)
+            .create()
+            .also { it.show() }
+    }
+
+    private fun doneWithBackupProgress() {
+        backupProgress?.dismiss()
+        backupProgress = null
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        when (item.itemId) {
+            R.id.action_export -> askWhatToExport()
+            R.id.action_import -> openBackupFile.launch(arrayOf("*/*"))
+            R.id.action_about -> startActivity(Intent(this, AboutActivity::class.java))
+            else -> return super.onOptionsItemSelected(item)
+        }
+        return true
     }
 
     override fun onStart() {
@@ -722,6 +995,7 @@ class EditorActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         textScroller?.close()
+        backupProgress?.dismiss()
         super.onDestroy()
     }
 
@@ -734,6 +1008,7 @@ class EditorActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         outState.putString("editor_text", editText?.text.toString())
         outState.putInt("font_size", fontSize)
+        exportChoice?.let { choice -> outState.putBundle("export_choice", Bundle().apply { choice.into(this) }) }
     }
 
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
@@ -743,7 +1018,7 @@ class EditorActivity : AppCompatActivity() {
             super.onRestoreInstanceState(savedInstanceState)
             val editorText =
                 savedInstanceState.getString("editor_text", getString(R.string.default_text))
-            val savedFontSize = savedInstanceState.getInt("font_size", 60)
+            val savedFontSize = savedInstanceState.getInt("font_size", Defaults.FONT_SIZE)
             editText?.setText(editorText)
             if (preview) editText?.setTextSize(TypedValue.COMPLEX_UNIT_SP, savedFontSize.toFloat())
         }

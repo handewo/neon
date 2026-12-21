@@ -19,3 +19,8 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# SnakeYAML reads and writes the backup files (Backup.kt). It names java.beans, which Android does
+# not have, in the code that reads and writes Java beans. The app gives it maps, lists and scalars
+# only, so that code never runs; the release build fails without this.
+-dontwarn java.beans.**

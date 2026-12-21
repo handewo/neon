@@ -96,6 +96,7 @@ dependencies {
     implementation(libs.androidx.room.common)
     implementation(libs.androidx.room.room.runtime)
     implementation(libs.androidx.room.ktx)
+    implementation(libs.snakeyaml)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

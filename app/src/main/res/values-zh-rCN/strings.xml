@@ -31,6 +31,34 @@
     <string name="italic">斜体</string>
     <string name="font_not_a_font">不是 TTF 或 OTF 字体文件</string>
     <string name="font_unreadable">无法打开这个字体文件</string>
+    <string name="export_title">导出</string>
+    <string name="import_title">导入</string>
+    <string name="backup_part_settings">设置</string>
+    <string name="backup_part_history">历史记录（%1$d）</string>
+    <string name="backup_part_fonts">字体（%1$d · %2$s）</string>
+    <string name="backup_import_hint">设置会替换当前设置。历史记录中已有的条目不会重复添加。</string>
+    <string name="backup_reading">正在读取备份…</string>
+    <string name="backup_importing">正在导入备份…</string>
+    <string name="backup_saved">备份已保存</string>
+    <string name="backup_imported_settings">设置已导入</string>
+    <plurals name="backup_imported_entries">
+        <item quantity="other">已导入 %d 条历史记录</item>
+    </plurals>
+    <plurals name="backup_entries_already_there">
+        <item quantity="other">%d 条已在历史记录中</item>
+    </plurals>
+    <plurals name="backup_imported_fonts">
+        <item quantity="other">已导入 %d 个字体</item>
+    </plurals>
+    <string name="backup_not_a_backup">这不是 %1$s 的备份文件</string>
+    <string name="backup_newer">这份备份来自更新版本的 %1$s</string>
+    <string name="backup_invalid">备份文件在 %1$s 处无效</string>
+    <string name="backup_too_large">备份文件太大</string>
+    <string name="backup_long_line">备份文件中有一行太长，无法读取</string>
+    <string name="backup_unreadable">无法读取备份文件</string>
+    <string name="backup_not_saved">无法保存备份文件</string>
+    <string name="backup_not_imported">无法导入备份文件</string>
+    <string name="backup_nothing_to_import">备份文件中没有可导入的内容</string>
     <string name="about_title">关于</string>
     <string name="about_version">版本 %1$s（%2$s）</string>
     <string name="about_description">一个在全屏上滚动显示文字的简单应用，类似霓虹灯。无广告、可离线使用，而且不需要任何权限。</string>

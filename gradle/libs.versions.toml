@@ -13,6 +13,8 @@ roomCommon = "2.6.1"
 roomCompilerVersion = "2.6.1"
 roomKtx = "2.6.1"
 roomRuntimeVersion = "2.6.1"
+# Reads and writes the backup files (Backup.kt).
+snakeyaml = "2.4"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -34,6 +36,7 @@ androidx-material3 = { group = "androidx.compose.material3", name = "material3" 
 material = { module = "com.google.android.material:material", version.ref = "material" }
 androidx-room-common = { group = "androidx.room", name = "room-common", version.ref = "roomCommon" }
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "roomKtx" }
+snakeyaml = { module = "org.yaml:snakeyaml", version.ref = "snakeyaml" }
 
 
 [plugins]

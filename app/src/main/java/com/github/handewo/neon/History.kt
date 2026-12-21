@@ -164,6 +164,33 @@ class HistoryStore(
         deleteUnusedFonts(null)
     }
 
+    /** Every entry, the newest first. */
+    suspend fun all(): List<HistoryEntry> = dao.all()
+
+    /** What bringing entries in from a backup did. */
+    class Brought(val added: Int, val alreadyThere: Int)
+
+    /**
+     * Adds every entry of [entries] that the history does not hold yet, in the order given, so
+     * give the oldest first. An entry the history holds anywhere is left where it is, and counted.
+     */
+    suspend fun bring(entries: List<HistoryEntry>): Brought = changing.withLock {
+        val known = dao.all().mapTo(HashSet()) { it.toStatus() }
+        var added = 0
+        var alreadyThere = 0
+        for (entry in entries) {
+            if (known.add(entry.toStatus())) {
+                dao.add(entry.copy(id = 0, shownAt = System.currentTimeMillis()))
+                added++
+            } else {
+                alreadyThere++
+            }
+        }
+        if (added > 0) dao.keepNewest(HISTORY_CAPACITY)
+        deleteUnusedFonts(null)
+        Brought(added, alreadyThere)
+    }
+
     /** To call once the editor draws with another font: the one before may be used by nothing. */
     suspend fun fontChanged(editorFont: String?) = changing.withLock { deleteUnusedFonts(editorFont) }
 

@@ -29,6 +29,22 @@ class FontFilesTest {
     }
 
     @Test
+    fun aFontThatIsWholeInMemoryIsToldTheSameWay() {
+        // A font in a backup is; see Backup.kt.
+        assertTrue(FontFiles.isFont(byteArrayOf(0, 1, 0, 0, 65)))
+        assertTrue(FontFiles.isFont("OTTO".toByteArray()))
+        assertFalse(FontFiles.isFont("<html>".toByteArray()))
+        assertFalse(FontFiles.isFont(byteArrayOf(0, 1, 0))) // Cut short
+        assertFalse(FontFiles.isFont(ByteArray(0)))
+    }
+
+    @Test
+    fun aFontsIdIsTheHashOfWhatItHolds() {
+        assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", FontFiles.idOf("abc".toByteArray()))
+        assertEquals(FontFiles.ID_LENGTH, FontFiles.idOf(ByteArray(0)).length)
+    }
+
+    @Test
     fun aStoredFileIsNamedByItsIdAndTheNameItWasPickedUnder() {
         val name = FontFiles.fileName(id, "My Font.ttf")
 

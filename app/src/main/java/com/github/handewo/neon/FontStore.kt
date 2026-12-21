@@ -51,25 +51,56 @@ class FontStore(private val context: Context) {
             partial.delete()
             return@withContext FontImport.Unreadable
         }
+        store(partial, id, displayName(uri))
+    }
+
+    /** The file the font [id] is kept in, or null when it is gone. */
+    fun storedFile(id: String): File? = file(directory, id)
+
+    /**
+     * Stores a font that came out of a backup file, as picking its file would ([import]). The
+     * whole font is in memory, so one of many megabytes takes a moment.
+     */
+    suspend fun restore(content: ByteArray, name: String): FontImport = withContext(Dispatchers.IO) {
+        if (!FontFiles.isFont(content)) return@withContext FontImport.NotAFont
+        val dir = directory.apply { mkdirs() }
+        val id = FontFiles.idOf(content)
+        file(dir, id)?.let { return@withContext FontImport.Stored(id) }
+        val partial = File(dir, ".${System.nanoTime()}$PARTIAL")
+        try {
+            partial.writeBytes(content)
+        } catch (e: IOException) {
+            partial.delete()
+            return@withContext FontImport.Unreadable
+        }
+        store(partial, id, name)
+    }
+
+    /**
+     * Keeps the copied font in [partial] under the [name] it goes by, and returns what names it
+     * from here on. The same font stored before is enough. Android has to be able to draw with it.
+     */
+    private fun store(partial: File, id: String, name: String): FontImport {
+        val dir = partial.parentFile
         val alreadyStored = file(dir, id)
         if (alreadyStored != null) {
             // The same font was picked before. One file is enough.
             partial.delete()
-            return@withContext FontImport.Stored(id)
+            return FontImport.Stored(id)
         }
-        val file = File(dir, FontFiles.fileName(id, displayName(uri)))
+        val file = File(dir, FontFiles.fileName(id, name))
         if (!partial.renameTo(file)) {
             partial.delete()
-            return@withContext FontImport.Unreadable
+            return FontImport.Unreadable
         }
         val typeface = typefaceOf(file)
         if (typeface == null) {
             // It starts like a font, but Android cannot draw with it.
             file.delete()
-            return@withContext FontImport.NotAFont
+            return FontImport.NotAFont
         }
         remember(id, file, typeface)
-        FontImport.Stored(id)
+        return FontImport.Stored(id)
     }
 
     /** The name the font [id] was picked under, or null when its file is gone. */
@@ -216,6 +247,14 @@ object FontFiles {
             firstFourBytes == 0x74727565 || // "true"
             firstFourBytes == 0x74797031 || // "typ1"
             firstFourBytes == 0x74746366 // "ttcf": a collection
+
+    /** Whether the start of [content] is that of a font, as [isFont] tells it. */
+    fun isFont(content: ByteArray): Boolean =
+        content.size >= 4 && isFont((0..3).fold(0) { first, index -> (first shl 8) or (content[index].toInt() and 0xFF) })
+
+    /** The id a font is named by (see [fileName]): the SHA-256 of what it holds, in hex. */
+    fun idOf(content: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(content).joinToString("") { "%02x".format(it.toInt() and 0xFF) }
 
     /** The name of the file that keeps the font [id], under the [name] it was picked with. */
     fun fileName(id: String, name: String): String = "$id-${clean(name)}"
