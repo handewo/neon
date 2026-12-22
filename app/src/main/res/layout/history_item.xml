@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One entry of the history. Its text, color, glow and line count are set in code, at the
-     font size the list uses for every entry. The whole row brings the entry back. -->
+     font size the list uses for every entry. The whole row brings the entry back; the star
+     saves it for good, and the bin deletes it. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -32,6 +33,17 @@
             android:layout_weight="1"
             android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <ImageButton
+            android:id="@+id/history_item_save"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/history_save_entry"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            app:srcCompat="@drawable/ic_star_outline"
+            app:tint="?attr/colorControlNormal" />
 
         <ImageButton
             android:id="@+id/history_item_delete"

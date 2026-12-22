@@ -393,17 +393,41 @@
                 android:layout_gravity="end"/>
         </LinearLayout>
 
-        <!-- What went on display before comes back from here. -->
-        <Button
-            android:id="@+id/history_button"
-            style="@style/App.OutlinedButton"
-            android:layout_width="wrap_content"
+        <!-- What the user wants to keep for good is saved from here, and Load opens the history, where
+             what is saved is at the top and what went on display before comes back from: two buttons of
+             one size, as wide as the page's fields. -->
+        <LinearLayout
+            android:id="@+id/save_history_buttons"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_below="@id/linear_force_scroll_wrapper"
-            android:layout_centerHorizontal="true"
-            android:text="@string/history_title"
-            app:icon="@drawable/ic_history"
-            app:iconGravity="textStart" />
+            android:layout_marginStart="13dp"
+            android:layout_marginTop="5dp"
+            android:layout_marginEnd="13dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/save_button"
+                style="@style/App.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="5dp"
+                android:layout_weight="1"
+                android:text="@string/save_title"
+                app:icon="@drawable/ic_star_outline"
+                app:iconGravity="textStart" />
+
+            <Button
+                android:id="@+id/history_button"
+                style="@style/App.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="5dp"
+                android:layout_weight="1"
+                android:text="@string/load_title"
+                app:icon="@drawable/ic_history"
+                app:iconGravity="textStart" />
+        </LinearLayout>
 
     </RelativeLayout>
     </ScrollView>

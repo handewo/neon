@@ -102,4 +102,13 @@ class HistoryEntryTest {
         assertEquals(false, entry.toStatus().bold)
         assertEquals(false, entry.toStatus().italic)
     }
+
+    @Test
+    fun savingAnEntryDoesNotMakeItAnother() {
+        // What the user saved is not part of what the entry shows, so a saved entry is still the same one.
+        assertTrue(entry.showsTheSameAs(entry.copy(saved = true)))
+
+        // A configuration does not say whether it is saved: that is the entry's alone.
+        assertEquals(false, entry.copy(saved = true).toStatus().toHistoryEntry().saved)
+    }
 }

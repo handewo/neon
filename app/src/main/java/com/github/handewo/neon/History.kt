@@ -38,6 +38,11 @@ data class HistoryEntry(
     val bold: Boolean = false,
     val italic: Boolean = false,
     /**
+     * Whether the user saved this configuration to keep it for good. It is shown at the top of
+     * the history, and neither the history's limit nor clearing it takes it.
+     */
+    val saved: Boolean = false,
+    /**
      * No longer used: the "Max line number" setting is gone, and the number of lines comes
      * from the text. The column stays in the database, so the entity has to have the field.
      */
@@ -47,7 +52,8 @@ data class HistoryEntry(
 ) {
     /**
      * Whether both entries show the same text in the same style, the font included. When they
-     * were shown, and with what id, does not count, nor the gone "Max line number" setting.
+     * were shown, and with what id, does not count, nor whether one is saved, nor the gone
+     * "Max line number" setting.
      */
     fun showsTheSameAs(other: HistoryEntry): Boolean =
         text == other.text &&
@@ -113,15 +119,24 @@ interface HistoryDao {
     @Query("SELECT * FROM history ORDER BY id DESC")
     suspend fun all(): List<HistoryEntry>
 
+    /** Every entry as the history screen lists them: what is saved, the newest first, then the rest, the newest first. */
+    @Query("SELECT * FROM history ORDER BY saved DESC, id DESC")
+    suspend fun listed(): List<HistoryEntry>
+
     @Query("DELETE FROM history WHERE id = :id")
     suspend fun delete(id: Long)
 
-    @Query("DELETE FROM history")
+    /** Clears the history. What is saved is kept, as the user saved it for good. */
+    @Query("DELETE FROM history WHERE saved = 0")
     suspend fun clear()
 
-    /** Drops every entry but the newest [capacity]. */
-    @Query("DELETE FROM history WHERE id NOT IN (SELECT id FROM history ORDER BY id DESC LIMIT :capacity)")
+    /** Drops every entry that is not saved but the newest [capacity] of them. */
+    @Query("DELETE FROM history WHERE saved = 0 AND id NOT IN (SELECT id FROM history WHERE saved = 0 ORDER BY id DESC LIMIT :capacity)")
     suspend fun keepNewest(capacity: Int)
+
+    /** Saves the entry, or stops keeping it for good. */
+    @Query("UPDATE history SET saved = :saved WHERE id = :id")
+    suspend fun markSaved(id: Long, saved: Boolean)
 
     /** The ids of the fonts that entries are drawn in. */
     @Query("SELECT DISTINCT font FROM history WHERE font IS NOT NULL")
@@ -130,8 +145,9 @@ interface HistoryDao {
 
 /**
  * Keeps configurations in the history: never two alike in a row, and never more than
- * [HISTORY_CAPACITY]. It also keeps the font files that the history and the editor use, and
- * has the others deleted.
+ * [HISTORY_CAPACITY] that are not saved. A configuration the user saved is kept for good, at
+ * the top of the history. It also keeps the font files that the history and the editor use,
+ * and has the others deleted.
  */
 class HistoryStore(
     private val dao: HistoryDao,
@@ -167,22 +183,58 @@ class HistoryStore(
     /** Every entry, the newest first. */
     suspend fun all(): List<HistoryEntry> = dao.all()
 
+    /** Every entry as the history screen lists them: what is saved, the newest first, then the rest. */
+    suspend fun list(): List<HistoryEntry> = dao.listed()
+
+    /**
+     * Keeps [status] for good: the user saved it. One that is saved already is not saved
+     * twice, and one the history holds is saved where it is, not added again. Returns whether
+     * it is saved now, and false when it was saved already.
+     */
+    suspend fun keep(status: EditorStatus): Boolean = changing.withLock {
+        val wanted = status.toHistoryEntry().copy(saved = true)
+        val there = dao.all().firstOrNull { it.showsTheSameAs(wanted) }
+        when {
+            there == null -> dao.add(wanted)
+            there.saved -> return@withLock false
+            else -> dao.markSaved(there.id, true)
+        }
+        deleteUnusedFonts(null)
+        true
+    }
+
+    /**
+     * Saves the entry [id] for good, or stops keeping it. An entry that is no longer saved is
+     * the history's again, where it was: the history keeps only the newest [HISTORY_CAPACITY].
+     */
+    suspend fun setSaved(id: Long, saved: Boolean) = changing.withLock {
+        dao.markSaved(id, saved)
+        dao.keepNewest(HISTORY_CAPACITY)
+    }
+
     /** What bringing entries in from a backup did. */
     class Brought(val added: Int, val alreadyThere: Int)
 
     /**
      * Adds every entry of [entries] that the history does not hold yet, in the order given, so
-     * give the oldest first. An entry the history holds anywhere is left where it is, and counted.
+     * give the oldest first. An entry the history holds anywhere is left where it is, and
+     * counted; it is saved when the one in the file is, as a backup is to bring back what the
+     * user saved.
      */
     suspend fun bring(entries: List<HistoryEntry>): Brought = changing.withLock {
-        val known = dao.all().mapTo(HashSet()) { it.toStatus() }
+        val known = HashMap<EditorStatus, HistoryEntry>()
+        dao.all().forEach { known[it.toStatus()] = it }
         var added = 0
         var alreadyThere = 0
         for (entry in entries) {
-            if (known.add(entry.toStatus())) {
-                dao.add(entry.copy(id = 0, shownAt = System.currentTimeMillis()))
+            val there = known[entry.toStatus()]
+            if (there == null) {
+                val fresh = entry.copy(id = 0, shownAt = System.currentTimeMillis())
+                dao.add(fresh)
+                known[entry.toStatus()] = fresh
                 added++
             } else {
+                if (entry.saved && !there.saved) dao.markSaved(there.id, true)
                 alreadyThere++
             }
         }

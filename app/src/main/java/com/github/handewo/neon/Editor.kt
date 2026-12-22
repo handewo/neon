@@ -634,7 +634,9 @@ class EditorActivity : AppCompatActivity() {
             startActivity(Intent(this, DisplayActivity::class.java).apply { putStatus(status) })
         }
 
-        // Next to Display: what went on display before comes back from here.
+        // At the end of the page: what the user wants to keep for good is saved from here, and
+        // what went on display before comes back from the history.
+        findViewById<Button>(R.id.save_button).setOnClickListener { keepStatus() }
         findViewById<Button>(R.id.history_button).setOnClickListener {
             openHistory.launch(Intent(this, HistoryActivity::class.java))
         }
@@ -754,6 +756,27 @@ class EditorActivity : AppCompatActivity() {
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.editor_menu, menu)
         return true
+    }
+
+    /** Saves what the editor shows now, to keep it for good at the top of the history. */
+    private fun keepStatus() {
+        val status = currentStatus()
+        if (status.text.isBlank()) {
+            tell(getString(R.string.nothing_to_save))
+            return
+        }
+        applicationScope.launch {
+            val kept = try {
+                historyStore.keep(status)
+            } catch (e: Exception) {
+                // The database can fail.
+                null
+            }
+            withContext(Dispatchers.Main.immediate) {
+                if (isDestroyed || kept == null) return@withContext
+                tell(getString(if (kept) R.string.config_saved else R.string.config_already_saved))
+            }
+        }
     }
 
     // ---- Export and Import in the menu: backups (issue #4) ----

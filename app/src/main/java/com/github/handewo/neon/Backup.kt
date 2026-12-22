@@ -124,13 +124,14 @@ object BackupFile {
         out.write("format: $FORMAT\n")
         backup.settings?.let { status ->
             out.write("settings:\n")
-            write(out, status, withPreview = true, listed = false)
+            write(out, status, withPreview = true)
         }
         // The history does not say whether the box was the preview, so the file does not either.
         backup.history?.let { history ->
             // A history with nothing in it is in the file, as an empty one.
             out.write(if (history.isEmpty()) "history: []\n" else "history:\n")
-            for (entry in history) write(out, entry.toStatus(), withPreview = false, listed = true)
+            // What the user saved is said, so that a backup brings it back saved.
+            for (entry in history) write(out, entry)
         }
         if (backup.fonts.isNotEmpty()) {
             out.write("fonts:\n")
@@ -236,11 +237,16 @@ object BackupFile {
         "italic" to italic
     ) + if (withPreview) listOf("live_preview" to preview) else emptyList()
 
-    /** A configuration's settings, indented two spaces; a history entry's begin right after its dash. */
-    private fun write(out: Writer, status: EditorStatus, withPreview: Boolean, listed: Boolean) {
-        for ((index, field) in status.fields(withPreview).withIndex()) {
-            out.field(if (listed && index == 0) "- " else "  ", field.first, field.second)
-        }
+    /** The editor's settings, indented two spaces. */
+    private fun write(out: Writer, status: EditorStatus, withPreview: Boolean) {
+        for (field in status.fields(withPreview)) out.field("  ", field.first, field.second)
+    }
+
+    /** A history entry: its settings begin right after the dash of its list item. */
+    private fun write(out: Writer, entry: HistoryEntry) {
+        // The history does not say whether the box was the preview, so the file does not either.
+        val fields = entry.toStatus().fields(withPreview = false) + ("saved" to entry.saved)
+        for ((index, field) in fields.withIndex()) out.field(if (index == 0) "- " else "  ", field.first, field.second)
     }
 
     private fun Writer.field(prefix: String, name: String, value: Any?) {
@@ -486,6 +492,7 @@ object BackupFile {
             font = font("font"),
             bold = flag("bold", false),
             italic = flag("italic", false),
+            saved = flag("saved", false),
             shownAt = 0L
         )
 

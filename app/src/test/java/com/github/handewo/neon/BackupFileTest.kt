@@ -84,7 +84,7 @@ class BackupFileTest {
                 text = "Quote \" backslash \\ hash # colon: dash - question? at @ tick `",
                 bold = true
             ),
-            settings.toHistoryEntry().copy(text = "你好 🎉", verticalMode = true, font = fontId),
+            settings.toHistoryEntry().copy(text = "你好 🎉", verticalMode = true, font = fontId, saved = true),
             settings.toHistoryEntry().copy(text = "true", italic = true),
             settings.toHistoryEntry().copy(text = "  12:30  ", speed = 5L, shadow = 0f, orientation = 4)
         )
@@ -93,8 +93,9 @@ class BackupFileTest {
         val again = read(written(backup))
 
         assertEquals(stored, again.settings)
-        // When the entries were shown is not in the file.
+        // When the entries were shown is not in the file; whether they are saved is.
         assertEquals(history.map { it.toStatus() }, again.history!!.map { it.toStatus() })
+        assertEquals(history.map { it.saved }, again.history!!.map { it.saved })
         assertEquals(1, again.fonts.size)
         assertEquals(fontId, again.fonts[0].id)
         assertEquals("My Font.ttf", again.fonts[0].name)
@@ -189,6 +190,7 @@ class BackupFileTest {
             "fonts: 5" to "fonts",
             "history:\n  - \"a sentence\"" to "history[0]",
             "history:\n  - text: \"a\"\n    bold: 1" to "history[0].bold",
+            "history:\n  - text: \"a\"\n    saved: 1" to "history[0].saved",
             "fonts:\n  - \"a font\"" to "fonts[0]",
             "fonts:\n  - file: \"AAAA\"" to "fonts[0].id",
             "fonts:\n  - id: \"$fontId\"\n    name: 7\n    file: \"AAAA\"" to "fonts[0].name",
@@ -306,6 +308,24 @@ class BackupFileTest {
         assertEquals(1, again.fonts.size)
         assertEquals("Broken.ttf", again.fonts[0].name)
         assertArrayEquals(fontFile, again.fonts[0].bytes())
+    }
+
+    @Test
+    fun whatTheUserSavedIsInAFileAndComesBackSaved() {
+        val history = listOf(
+            settings.toHistoryEntry().copy(text = "Kept for good", saved = true),
+            settings.toHistoryEntry().copy(text = "Shown once")
+        )
+        val text = written(Backup(null, history))
+        assertEquals("said of one entry, after its settings", listOf("  saved: true"), text.lines().filter { it == "  saved: true" })
+        assertEquals(listOf(true, false), read(text).history!!.map { it.saved })
+
+        // Written by hand: said, or not said, which is not saved.
+        val hand = "app: Neon\nformat: 1\nhistory:\n- text: \"a\"\n  saved: true\n- text: \"b\"\n- text: \"c\"\n  saved: no\n"
+        assertEquals(listOf(true, false, false), read(hand).history!!.map { it.saved })
+
+        // The settings are never saved or not: that is an entry's alone.
+        assertFalse(written(Backup(settings, null)).contains("saved"))
     }
 
     @Test

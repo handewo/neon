@@ -21,6 +21,7 @@ Or download the latest APK from the [Releases Section](https://github.com/handew
 * Tap the display to stop the text, and tap again to let it go on.
 * Text that fits stands still, or scrolls anyway with "Force scroll".
 * Keep a history of the last 100 texts you put on display, with their style, and bring any of them back.
+* Save the configurations you want to keep for good, with Save on the editor or with the star on an entry of the history. Saved entries stay at the top of the history.
 * Export and import your settings and history as a YAML file, with your own font files if you want them.
 * Lock the screen orientation.
 * Draw into the display cutout (notch) area.

@@ -69,13 +69,25 @@
     <string name="about_source_label">Source code</string>
     <string name="about_issues_label">Report an issue</string>
     <string name="about_license_title">License</string>
+    <!-- Saving a configuration to keep it for good: Save on the editor, and the star of an entry.
+         Load, beside Save, opens the history screen, where what is saved is at the top. The screen
+         and its own part of the list keep their name, history_title. -->
+    <string name="save_title">Save</string>
+    <string name="load_title">Load</string>
+    <string name="config_saved">Saved</string>
+    <string name="config_already_saved">Already saved</string>
+    <string name="nothing_to_save">Nothing to save</string>
+    <string name="history_saved_section">Saved</string>
+    <string name="history_save_entry">Save this entry</string>
+    <string name="history_unsave_entry">Stop keeping this entry</string>
+    <string name="history_delete_saved_title">Delete this saved entry?</string>
     <string name="history_title">History</string>
     <string name="history_empty">Nothing here yet. Whatever you put on display is kept here, with its style.</string>
     <string name="history_delete">Delete this entry</string>
     <string name="history_delete_title">Delete this entry?</string>
     <string name="history_delete_confirm">Delete</string>
     <string name="history_clear">Clear history</string>
-    <string name="history_clear_title">Clear the whole history?</string>
+    <string name="history_clear_title">Clear the history? Saved entries stay.</string>
     <string name="history_clear_confirm">Clear</string>
     <string name="history_caption">%1$d sp · speed %2$d</string>
     <string name="history_caption_cutout">cutout</string>

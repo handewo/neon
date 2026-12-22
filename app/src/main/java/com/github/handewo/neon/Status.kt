@@ -112,7 +112,7 @@ interface EditorStatusDao {
     suspend fun getLastStatus(): EditorStatus?
 }
 
-@Database(entities = [EditorStatus::class, HistoryEntry::class], version = 10)
+@Database(entities = [EditorStatus::class, HistoryEntry::class], version = 11)
 abstract class AppDatabase : androidx.room.RoomDatabase() {
     abstract fun editorStatusDao(): EditorStatusDao
     abstract fun historyDao(): HistoryDao
@@ -136,6 +136,7 @@ abstract class AppDatabase : androidx.room.RoomDatabase() {
                     .addMigrations(MIGRATION_7_8)
                     .addMigrations(MIGRATION_8_9)
                     .addMigrations(MIGRATION_9_10)
+                    .addMigrations(MIGRATION_10_11)
                     .build()
                 INSTANCE = instance
                 instance
@@ -212,6 +213,13 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         // Null is the phone's own font, which every configuration had before a font could be chosen.
         db.execSQL("ALTER TABLE editor_status ADD COLUMN font TEXT")
         db.execSQL("ALTER TABLE history ADD COLUMN font TEXT")
+    }
+}
+
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // None was saved for good before saving existed.
+        db.execSQL("ALTER TABLE history ADD COLUMN saved INTEGER NOT NULL DEFAULT 0")
     }
 }
 

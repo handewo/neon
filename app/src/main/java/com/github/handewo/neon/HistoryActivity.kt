@@ -11,6 +11,8 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.content.res.ColorStateList
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -22,7 +24,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Lists the configurations that were put on display, the newest first, each drawn in its
- * own style but at one font size. Tapping an entry brings it back into the editor.
+ * own style but at one font size, with what the user saved at the top. Tapping an entry
+ * brings it back into the editor; its star saves it for good, or stops keeping it.
  */
 class HistoryActivity : AppCompatActivity() {
 
@@ -46,21 +49,47 @@ class HistoryActivity : AppCompatActivity() {
         show()
     }
 
-    /** Draws every entry. Run again after any change. */
+    /** Draws every entry, what is saved at the top. Run again after any change. */
     private fun show() {
         lifecycleScope.launch {
-            val entries = historyDao.all()
+            val entries = historyStore.list()
+            val saved = entries.filter { it.saved }
+            val shown = entries.filterNot { it.saved }
             list.removeAllViews()
-            for (entry in entries) list.addView(entryView(entry))
+            if (saved.isNotEmpty()) {
+                list.addView(heading(R.string.history_saved_section))
+                for (entry in saved) list.addView(entryView(entry))
+            }
+            if (shown.isNotEmpty()) {
+                list.addView(heading(R.string.history_title))
+                for (entry in shown) list.addView(entryView(entry))
+            }
             empty.visibility = if (entries.isEmpty()) View.VISIBLE else View.GONE
         }
     }
+
+    /** The name of a part of the list above it. */
+    private fun heading(name: Int): View =
+        (layoutInflater.inflate(R.layout.history_section, list, false) as TextView).apply { setText(name) }
 
     private fun entryView(entry: HistoryEntry): View {
         val row = layoutInflater.inflate(R.layout.history_item, list, false)
         row.setOnClickListener {
             setResult(RESULT_OK, Intent().apply { putStatus(entry.toStatus()) })
             finish()
+        }
+        // A full star for what is saved: tapping it saves the entry for good, or stops keeping it.
+        val star = row.findViewById<ImageButton>(R.id.history_item_save)
+        star.setImageResource(if (entry.saved) R.drawable.ic_star else R.drawable.ic_star_outline)
+        star.contentDescription = getString(if (entry.saved) R.string.history_unsave_entry else R.string.history_save_entry)
+        star.imageTintList = ColorStateList.valueOf(
+            MaterialColors.getColor(star, if (entry.saved) com.google.android.material.R.attr.colorPrimary else android.R.attr.colorControlNormal)
+        )
+        star.setOnClickListener {
+            lifecycleScope.launch {
+                historyStore.setSaved(entry.id, !entry.saved)
+                show()
+            }
         }
         row.findViewById<View>(R.id.history_item_delete).setOnClickListener { confirmDeleting(entry) }
 
@@ -112,7 +141,7 @@ class HistoryActivity : AppCompatActivity() {
 
     private fun confirmDeleting(entry: HistoryEntry) {
         MaterialAlertDialogBuilder(this)
-            .setMessage(R.string.history_delete_title)
+            .setMessage(if (entry.saved) R.string.history_delete_saved_title else R.string.history_delete_title)
             .setPositiveButton(R.string.history_delete_confirm) { _, _ ->
                 lifecycleScope.launch {
                     // Deleting can leave a font used by nothing.

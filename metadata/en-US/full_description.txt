@@ -13,6 +13,7 @@ Features:
 <li>Stop the text with a tap on the display, and let it go on with another.</li>
 <li>Text that fits stands still, or scrolls anyway with "Force scroll".</li>
 <li>Keep a history of the last 100 texts you put on display, with their style, and bring any of them back.</li>
+<li>Save the configurations you want to keep for good, with Save on the editor or with the star on an entry of the history. Saved entries stay at the top of the history.</li>
 <li>Export and import your settings and history as a YAML file, with your own font files if you want them.</li>
 <li>Lock the screen orientation.</li>
 </ul>
