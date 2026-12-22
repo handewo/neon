@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Neon</string>
+    <string name="editor_text_label">Texte à afficher</string>
+    <string name="display_button_name">Afficher</string>
+    <string name="default_text">Bonjour</string>
+    <string name="display_tap_description">Touchez pour mettre le texte en pause ou le reprendre</string>
+    <string name="font_size">Taille du texte</string>
+    <!-- The two buttons of a row have 138 dp for their label; "Couleur du texte" is cut from font scale 1.3 on. -->
+    <string name="font_color">Couleur texte</string>
+    <string name="speed">Vitesse</string>
+    <string name="cutouts">Afficher dans l\'encoche</string>
+    <string name="background_color">Arrière-plan</string>
+    <string name="color_swatch_description">Couleur %1$s</string>
+    <string name="color_code_hint">Code couleur</string>
+    <string name="color_code_error">Ce n\'est pas un code couleur</string>
+    <string name="color_chip_description">Couleur choisie %1$s</string>
+    <string name="shadow">Ombre</string>
+    <string name="orientation_label">Verrouiller l\'orientation</string>
+    <string name="orientation_no">Non</string>
+    <string name="portrait">Portrait</string>
+    <string name="landscape">Paysage</string>
+    <string name="reverse_portrait">Portrait inversé</string>
+    <string name="reverse_landscape">Paysage inversé</string>
+    <string name="vertical">Défilement vertical</string>
+    <string name="force_scroll">Forcer le défilement</string>
+    <string name="preview">Aperçu en direct</string>
+    <string name="font_label">Police</string>
+    <string name="font_default">Par défaut</string>
+    <string name="font_choose_file">Choisir un fichier de police…</string>
+    <string name="bold">Gras</string>
+    <string name="italic">Italique</string>
+    <string name="font_not_a_font">Ce n\'est pas un fichier de police TTF ou OTF</string>
+    <string name="font_unreadable">Impossible d\'ouvrir le fichier de police</string>
+    <string name="export_title">Exporter</string>
+    <string name="import_title">Importer</string>
+    <string name="backup_part_settings">Paramètres</string>
+    <string name="backup_part_history">Historique (%1$d)</string>
+    <string name="backup_part_fonts">Polices (%1$d · %2$s)</string>
+    <string name="backup_import_hint">Les paramètres remplacent les paramètres actuels. Les entrées déjà présentes dans l\'historique ne sont pas ajoutées à nouveau.</string>
+    <string name="backup_reading">Lecture de la sauvegarde…</string>
+    <string name="backup_importing">Importation de la sauvegarde…</string>
+    <string name="backup_saved">Sauvegarde enregistrée</string>
+    <string name="backup_imported_settings">Paramètres importés</string>
+    <!-- `many` is the form of round millions in French ("1000000 de jours"); lint asks for it. -->
+    <plurals name="backup_imported_entries">
+        <item quantity="one">%d entrée importée</item>
+        <item quantity="many">%d d\'entrées importées</item>
+        <item quantity="other">%d entrées importées</item>
+    </plurals>
+    <plurals name="backup_entries_already_there">
+        <item quantity="one">%d déjà dans l\'historique</item>
+        <item quantity="many">%d déjà dans l\'historique</item>
+        <item quantity="other">%d déjà dans l\'historique</item>
+    </plurals>
+    <plurals name="backup_imported_fonts">
+        <item quantity="one">%d police importée</item>
+        <item quantity="many">%d de polices importées</item>
+        <item quantity="other">%d polices importées</item>
+    </plurals>
+    <string name="backup_not_a_backup">Ce fichier n\'est pas une sauvegarde de %1$s</string>
+    <string name="backup_newer">La sauvegarde provient d\'une version plus récente de %1$s</string>
+    <string name="backup_invalid">La sauvegarde n\'est pas valide à %1$s</string>
+    <string name="backup_too_large">La sauvegarde est trop volumineuse</string>
+    <string name="backup_long_line">Une ligne de la sauvegarde est trop longue pour être lue</string>
+    <string name="backup_unreadable">Impossible de lire la sauvegarde</string>
+    <string name="backup_not_saved">Impossible d\'enregistrer la sauvegarde</string>
+    <string name="backup_not_imported">Impossible d\'importer la sauvegarde</string>
+    <string name="backup_nothing_to_import">La sauvegarde ne contient rien à importer</string>
+    <string name="about_title">À propos</string>
+    <string name="about_version">Version %1$s (%2$s)</string>
+    <string name="about_description">Une application simple qui fait défiler du texte en plein écran, comme une enseigne néon. Sans publicité, utilisable hors ligne et sans aucune autorisation.</string>
+    <string name="about_source_label">Code source</string>
+    <string name="about_issues_label">Signaler un problème</string>
+    <string name="about_license_title">Licence</string>
+    <string name="save_title">Enregistrer</string>
+    <string name="load_title">Charger</string>
+    <string name="config_saved">Enregistré</string>
+    <string name="config_already_saved">Déjà enregistré</string>
+    <string name="nothing_to_save">Rien à enregistrer</string>
+    <string name="history_saved_section">Enregistrés</string>
+    <string name="history_save_entry">Enregistrer cette entrée</string>
+    <string name="history_unsave_entry">Ne plus conserver cette entrée</string>
+    <string name="history_delete_saved_title">Supprimer cette entrée enregistrée\u00a0?</string>
+    <string name="history_title">Historique</string>
+    <string name="history_empty">Rien ici pour l\'instant. Tout ce que vous affichez est conservé ici, avec son style.</string>
+    <string name="history_delete">Supprimer cette entrée</string>
+    <string name="history_delete_title">Supprimer cette entrée\u00a0?</string>
+    <string name="history_delete_confirm">Supprimer</string>
+    <string name="history_clear">Effacer l\'historique</string>
+    <string name="history_clear_title">Effacer l\'historique\u00a0? Les entrées enregistrées sont conservées.</string>
+    <string name="history_clear_confirm">Effacer</string>
+    <string name="history_caption">%1$d sp · vitesse %2$d</string>
+    <string name="history_caption_cutout">encoche</string>
+    <string name="history_caption_force_scroll">défilement forcé</string>
+    <string name="history_caption_vertical">vertical</string>
+</resources>

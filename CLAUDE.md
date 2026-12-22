@@ -10,7 +10,7 @@ Guidance for AI coding agents working in this repository.
 - Single Gradle module: `:app`.
 - Four activities, plain XML views (AppCompat/Material Components). Compose is enabled in the build but **not used at runtime**.
 - User settings are stored in a local Room database; the display state is passed to the display activity through Intent extras.
-- Supported locales: English (`values/`) and Simplified Chinese (`values-zh-rCN/`).
+- Supported locales: English (`values/`), Simplified Chinese (`values-zh-rCN/`), Traditional Chinese (`values-zh-rTW/`, in the words of Taiwan), French (`values-fr/`), German (`values-de/`), Spanish (`values-es/`), Korean (`values-ko/`) and Japanese (`values-ja/`). The last six came on 2026-12-22. The app's name stays `Neon` in every language but the two Chinese ones, which say 霓虹灯 and 霓虹燈.
 
 ## Build and test
 
@@ -192,6 +192,8 @@ app/src/main/res/
   menu/history_menu.xml         History overflow menu (Clear history)
   values/strings.xml            English strings, plus everything marked translatable="false"
   values-zh-rCN/strings.xml     Simplified Chinese strings
+  values-zh-rTW/strings.xml     Traditional Chinese strings (Taiwan)
+  values-fr/, values-de/, values-es/, values-ko/, values-ja/strings.xml   French, German, Spanish, Korean and Japanese strings
   values/arrays.xml             Orientation dropdown options
   values/dimens.xml             Sizes of the color picker, the text size of the editor's box while Live preview is off, and the space above and below the preview's text
   values/color/                 Bold and Italic: what the buttons look like on and off
@@ -206,7 +208,8 @@ gradle/libs.versions.toml       Version catalog
 ## Conventions
 
 - Kotlin official style, 4-space indentation, no semicolons. XML resources use `snake_case` IDs.
-- All user-visible text must be a string resource and added to **both** `values/strings.xml` and `values-zh-rCN/strings.xml`. Text that must not be translated (URLs, the license text, brand names) is marked `translatable="false"` and exists only in `values/strings.xml`.
+- All user-visible text must be a string resource and added to `values/strings.xml` and to the `strings.xml` of every other locale: `values-zh-rCN/`, `values-zh-rTW/`, `values-fr/`, `values-de/`, `values-es/`, `values-ko/` and `values-ja/`. Lint fails the build on a string that a locale lacks (`MissingTranslation`), and CI runs lint. Text that must not be translated (URLs, the license text, brand names) is marked `translatable="false"` and exists only in `values/strings.xml`.
+- A translation keeps the format arguments where the English has them, and a plural has exactly the quantities its language uses, as lint checks: `one`, `many` and `other` for French and Spanish (`many` is the form of round millions), `one` and `other` for German, `other` alone for Korean, Japanese and Chinese. An apostrophe is escaped (`\'`), and in French a question mark is preceded by the non-breaking space, written as the escape `\u00a0`. The six outlined buttons of the editor page keep their label on one line, with 138 dp for it, and a switch shares its row with its label, which has to leave the switch its 48 dp. Both hold up to font scale 1.5 in every language, English included, only while the labels stay short: that is why the French say "Couleur texte" for Font color and the Spanish "Desplazar en vertical" for Vertical scroll. At font scale 2.0 the English page itself fails: "Background" is cut and the cutout switch is squeezed to nothing.
 - Use `dp` for layout dimensions in new code (some existing XML incorrectly uses `sp` for heights/margins).
 - Keep the existing pattern: `AppCompatActivity` + `setContentView(...)` + `findViewById`; use `lifecycleScope` for Room calls.
 - Use Material Components (`com.google.android.material.*`), not new Compose UI. `NeonTheme`/`Color.kt`/`Type.kt` are leftover templates.
@@ -222,7 +225,7 @@ gradle/libs.versions.toml       Version catalog
 2. Bump `@Database(version = ...)`, add a `Migration(old, new)` using `ALTER TABLE editor_status ADD COLUMN ...` (booleans as `0`/`1`), and register it via `addMigrations(...)`.
 3. Add editor state, widget binding, restore logic, save logic, and UI in `Editor.kt` / `activity_editor.xml`: add the field to `EditorField`, report it from the widget listener with `restoreState.onEdited(...)`, put its value on the control in a `showX()` function, call that from the `restore(EditorField.X) { ... }` block and from `loadStatus()`, include it in `currentStatus()`, and call `updateScroller()` at the end of the control's listener so the live preview follows.
 4. Add the Intent extra to `Intent.putStatus()` and `Intent.getStatus()` in `Status.kt`, and read it in `DisplayActivity`.
-5. Add strings to both locale files.
+5. Add strings to the English file and to the file of every other locale, eight files in all; lint fails on one that is left out.
 6. Add it to the backup file in `Backup.kt`: to `EditorStatus.fields()`, and to `Section.status()` and `Section.entry()` in `BackupFile.read()`, so that a backup holds it. Say so in `BackupFileTest`.
 7. Bump `baseVersionCode`/`versionName` for releases.
 

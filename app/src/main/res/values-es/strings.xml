@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Neon</string>
+    <string name="editor_text_label">Texto a mostrar</string>
+    <string name="display_button_name">Mostrar</string>
+    <string name="default_text">Hola</string>
+    <string name="display_tap_description">Toca para pausar el texto o reanudarlo</string>
+    <string name="font_size">Tamaño de letra</string>
+    <string name="font_color">Color de letra</string>
+    <string name="speed">Velocidad</string>
+    <string name="cutouts">Mostrar en el recorte</string>
+    <string name="background_color">Fondo</string>
+    <string name="color_swatch_description">Color %1$s</string>
+    <string name="color_code_hint">Código de color</string>
+    <string name="color_code_error">No es un código de color</string>
+    <string name="color_chip_description">Color elegido %1$s</string>
+    <string name="shadow">Sombra</string>
+    <string name="orientation_label">Bloquear orientación</string>
+    <string name="orientation_no">No</string>
+    <string name="portrait">Retrato</string>
+    <string name="landscape">Paisaje</string>
+    <string name="reverse_portrait">Retrato invertido</string>
+    <string name="reverse_landscape">Paisaje invertido</string>
+    <!-- A switch label shares its row with the switch; the longer "Desplazamiento vertical" squeezes it from font scale 1.5 on. -->
+    <string name="vertical">Desplazar en vertical</string>
+    <string name="force_scroll">Forzar desplazamiento</string>
+    <string name="preview">Vista previa en vivo</string>
+    <string name="font_label">Fuente</string>
+    <string name="font_default">Predeterminada</string>
+    <string name="font_choose_file">Elegir un archivo de fuente…</string>
+    <string name="bold">Negrita</string>
+    <string name="italic">Cursiva</string>
+    <string name="font_not_a_font">No es un archivo de fuente TTF u OTF</string>
+    <string name="font_unreadable">No se pudo abrir el archivo de fuente</string>
+    <string name="export_title">Exportar</string>
+    <string name="import_title">Importar</string>
+    <string name="backup_part_settings">Ajustes</string>
+    <string name="backup_part_history">Historial (%1$d)</string>
+    <string name="backup_part_fonts">Fuentes (%1$d · %2$s)</string>
+    <string name="backup_import_hint">Los ajustes reemplazan los actuales. Las entradas que ya están en el historial no se vuelven a añadir.</string>
+    <string name="backup_reading">Leyendo la copia de seguridad…</string>
+    <string name="backup_importing">Importando la copia de seguridad…</string>
+    <string name="backup_saved">Copia de seguridad guardada</string>
+    <string name="backup_imported_settings">Ajustes importados</string>
+    <!-- `many` is the form of round millions in Spanish; lint asks for it. -->
+    <plurals name="backup_imported_entries">
+        <item quantity="one">%d entrada importada</item>
+        <item quantity="many">%d entradas importadas</item>
+        <item quantity="other">%d entradas importadas</item>
+    </plurals>
+    <plurals name="backup_entries_already_there">
+        <item quantity="one">%d ya está en el historial</item>
+        <item quantity="many">%d ya están en el historial</item>
+        <item quantity="other">%d ya están en el historial</item>
+    </plurals>
+    <plurals name="backup_imported_fonts">
+        <item quantity="one">%d fuente importada</item>
+        <item quantity="many">%d fuentes importadas</item>
+        <item quantity="other">%d fuentes importadas</item>
+    </plurals>
+    <string name="backup_not_a_backup">Este archivo no es una copia de seguridad de %1$s</string>
+    <string name="backup_newer">La copia de seguridad se creó con una versión más reciente de %1$s</string>
+    <string name="backup_invalid">La copia de seguridad no es válida en %1$s</string>
+    <string name="backup_too_large">La copia de seguridad es demasiado grande</string>
+    <string name="backup_long_line">Una línea de la copia de seguridad es demasiado larga para leerla</string>
+    <string name="backup_unreadable">No se pudo leer la copia de seguridad</string>
+    <string name="backup_not_saved">No se pudo guardar la copia de seguridad</string>
+    <string name="backup_not_imported">No se pudo importar la copia de seguridad</string>
+    <string name="backup_nothing_to_import">La copia de seguridad no contiene nada que importar</string>
+    <string name="about_title">Acerca de</string>
+    <string name="about_version">Versión %1$s (%2$s)</string>
+    <string name="about_description">Una aplicación sencilla que desplaza texto a pantalla completa, como un letrero de neón. Sin anuncios, funciona sin conexión y no necesita permisos.</string>
+    <string name="about_source_label">Código fuente</string>
+    <string name="about_issues_label">Informar de un problema</string>
+    <string name="about_license_title">Licencia</string>
+    <string name="save_title">Guardar</string>
+    <string name="load_title">Cargar</string>
+    <string name="config_saved">Guardado</string>
+    <string name="config_already_saved">Ya guardado</string>
+    <string name="nothing_to_save">Nada que guardar</string>
+    <string name="history_saved_section">Guardados</string>
+    <string name="history_save_entry">Guardar esta entrada</string>
+    <string name="history_unsave_entry">Dejar de guardar esta entrada</string>
+    <string name="history_delete_saved_title">¿Eliminar esta entrada guardada?</string>
+    <string name="history_title">Historial</string>
+    <string name="history_empty">Aún no hay nada aquí. Todo lo que muestras se guarda aquí, con su estilo.</string>
+    <string name="history_delete">Eliminar esta entrada</string>
+    <string name="history_delete_title">¿Eliminar esta entrada?</string>
+    <string name="history_delete_confirm">Eliminar</string>
+    <string name="history_clear">Borrar historial</string>
+    <string name="history_clear_title">¿Borrar el historial? Las entradas guardadas se conservan.</string>
+    <string name="history_clear_confirm">Borrar</string>
+    <string name="history_caption">%1$d sp · velocidad %2$d</string>
+    <string name="history_caption_cutout">recorte</string>
+    <string name="history_caption_force_scroll">desplazamiento forzado</string>
+    <string name="history_caption_vertical">vertical</string>
+</resources>
