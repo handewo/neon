@@ -34,6 +34,7 @@ Notes:
 - Dependency versions are managed in `gradle/libs.versions.toml` (version catalog). Prefer adding dependencies there.
 - Every dependency comes from Google's Maven repository or Maven Central; nothing needs JitPack. The one library beyond AndroidX and Material is SnakeYAML, which reads the backup files; they are written without it.
 - Toolchain: Gradle 8.9, AGP 8.7.3, Kotlin 2.0.0, KSP 2.0.0-1.0.22, minSdk 28, compile/targetSdk 34, Java/Kotlin target 11.
+- Lint reports nothing, 0 errors and 0 warnings, since 2026-12-22; keep it that way. What it reported before is gone: the template's unused colors (`values/colors.xml`), the round launcher icon's layers, which were byte for byte the square one's (it uses the same files now), the `mipmap-anydpi-v26` folder (minSdk is 28, so the qualifier said nothing; it is `mipmap-anydpi`), and the outdated `core-ktx` version. The one check that is off is `ChromeOsAbiSupport`, in the `lint` block of `app/build.gradle.kts`: it reads the text of `ndk.abiFilters`, which here is the one ABI an F-Droid build names in `-PabiFilter`, while the release splits include x86_64.
 
 ## Architecture
 

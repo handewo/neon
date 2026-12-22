@@ -67,6 +67,12 @@ android {
     buildFeatures {
         compose = true
     }
+    lint {
+        // The check for ChromeOS reads the value of ndk.abiFilters as text, to see whether x86_64
+        // is among the ABIs. Here that value is the one ABI an F-Droid build names in -PabiFilter,
+        // so the text says nothing; the release builds are split per ABI, x86_64 among them.
+        disable += "ChromeOsAbiSupport"
+    }
 }
 
 androidComponents {
