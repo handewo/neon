@@ -30,6 +30,7 @@ Notes:
 - CI is `.github/workflows/android.yml`. On pushes to `main` and on pull requests it runs `testDebugUnitTest`, `lintDebug` and `assembleDebug`. It does not build the release variant or run instrumented tests, so run `assembleRelease` and `connectedDebugAndroidTest` locally before a release.
 - Release builds have no signing config, so `assembleRelease` produces an unsigned APK. F-Droid builds from source. SnakeYAML names `java.beans`, which Android does not have, in code the app never runs; `proguard-rules.pro` tells R8 not to warn, and without that line the release build fails while the debug build does not.
 - `versionCode`/`versionName` live in `app/build.gradle.kts`; bump `baseVersionCode` and `versionName` for a release.
+- A release has a changelog for F-Droid, which shows it as What's new: `metadata/<locale>/changelogs/<versionCode>.txt`, in every language of the listing, as plain text of at most 500 characters. F-Droid gives a file to the build whose versionCode is exactly the number in its name, so a release needs four files per language, one for each code it gets (`baseVersionCode * 10 + 1` to `4`); a file that matches no build is ignored. The next release finds 0.7's files under `81.txt` to `84.txt` to copy. F-Droid reads them from the source it builds, so they arrive with the build of that release.
 - Release builds are split per ABI (one APK each for armeabi-v7a, arm64-v8a, x86 and x86_64), and `onVariants` rewrites each split's `versionCode` to `baseVersionCode * 10 + abiCode` (armeabi-v7a = 1, arm64-v8a = 2, x86 = 3, x86_64 = 4). Passing `-PabiFilter=<abi>` disables the splits and builds a single APK for that ABI.
 - Dependency versions are managed in `gradle/libs.versions.toml` (version catalog). Prefer adding dependencies there.
 - Every dependency comes from Google's Maven repository or Maven Central; nothing needs JitPack. The one library beyond AndroidX and Material is SnakeYAML, which reads the backup files; they are written without it.
@@ -201,7 +202,7 @@ app/src/main/res/
   values/themes.xml, style.xml  App themes (Material3 DayNight / fullscreen display), and the styles of the color swatch, the editor page's outlined buttons and the Bold and Italic buttons
   xml/                          Backup/data-extraction rules
 
-metadata/                       F-Droid listing: en-US (title, descriptions, screenshots, icon), zh-CN and, since 2026-12-23, fr, de, es, ko, ja and zh-TW (title, short and full description)
+metadata/                       F-Droid listing: en-US (title, descriptions, screenshots, icon), zh-CN and, since 2026-12-23, fr, de, es, ko, ja and zh-TW (title, short and full description); every language has changelogs/<versionCode>.txt, the What's new of a release
 .github/workflows/android.yml   CI: unit tests, lint, debug build
 gradle/libs.versions.toml       Version catalog
 ```
@@ -228,7 +229,7 @@ gradle/libs.versions.toml       Version catalog
 4. Add the Intent extra to `Intent.putStatus()` and `Intent.getStatus()` in `Status.kt`, and read it in `DisplayActivity`.
 5. Add strings to the English file and to the file of every other locale, eight files in all; lint fails on one that is left out.
 6. Add it to the backup file in `Backup.kt`: to `EditorStatus.fields()`, and to `Section.status()` and `Section.entry()` in `BackupFile.read()`, so that a backup holds it. Say so in `BackupFileTest`.
-7. Bump `baseVersionCode`/`versionName` for releases.
+7. Bump `baseVersionCode`/`versionName` for a release, and write the changelog files of that release (see Build and test).
 
 A setting of the editor alone, which nothing on display depends on (Live preview is the one), takes steps 2, 3, 5 and 6 only, and is not put on the controls from `loadStatus()`. It goes into `EditorStatus` and its migration, but not into `HistoryEntry`, `showsTheSameAs()` or the Intent extras: the history keeps what was on display, and this does not change it.
 

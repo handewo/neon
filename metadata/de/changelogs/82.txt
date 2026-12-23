@@ -1,0 +1,7 @@
+- Eigene Schriftart: TTF- oder OTF-Datei vom Telefon wählen
+- Schaltflächen Fett und Kursiv
+- Sicherung exportieren und importieren (Einstellungen, Verlauf, Schriften)
+- Konfiguration dauerhaft speichern, mit Speichern oder dem Stern
+- Sechs Sprachen mehr: Französisch, Deutsch, Spanisch, Koreanisch, Japanisch und Chinesisch (Taiwan)
+- Aufgeräumtere Editor-Seite und neuer Start-Look
+- Behoben: Texte abgeschnitten oder überlagert bei größter Schriftgröße

@@ -1,0 +1,7 @@
+- Votre propre police : choisissez un fichier TTF ou OTF
+- Boutons Gras et Italique
+- Exportez et importez une sauvegarde (paramètres, historique, polices)
+- Enregistrez une configuration pour de bon, avec Enregistrer ou l'étoile
+- Six langues de plus : français, allemand, espagnol, coréen, japonais et chinois traditionnel
+- Une page d'édition plus nette et un nouveau look de départ
+- Corrigé : textes coupés ou superposés avec la plus grande taille de police

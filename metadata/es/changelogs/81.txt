@@ -1,0 +1,7 @@
+- Tu propia fuente: elige un archivo TTF u OTF del teléfono
+- Botones Negrita y Cursiva
+- Exporta e importa una copia de seguridad (ajustes, historial, fuentes)
+- Guarda una configuración para siempre, con Guardar o la estrella
+- Seis idiomas más: francés, alemán, español, coreano, japonés y chino tradicional
+- Página del editor más ordenada y un aspecto inicial nuevo
+- Corregido: textos cortados o superpuestos con el tamaño de letra más grande

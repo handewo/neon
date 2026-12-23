@@ -1,0 +1,7 @@
+- Your own font: pick a TTF or OTF file from your phone
+- Bold and Italic buttons for the text
+- Export and Import a backup (settings, history, fonts)
+- Save a configuration for good, with Save or the star
+- Six more languages: French, German, Spanish, Korean, Japanese and Traditional Chinese
+- A tidier editor page and a new starting look
+- Fixed: labels cut or overlapping at the largest system font size
