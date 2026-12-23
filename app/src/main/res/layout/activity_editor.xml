@@ -45,12 +45,16 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- On: the text box shows the text as the display will, in its size and colors, and scrolls
-             it. Off: a plain editor at a comfortable size, to type long texts by. -->
-        <LinearLayout
+             it. Off: a plain editor at a comfortable size, to type long texts by. The four rows
+             with a switch are a SwitchRow: they wrap their content and are at least as high as they
+             were fixed, so that a label which leaves its switch too little room gives way, wraps
+             and makes the row taller. -->
+        <com.github.handewo.neon.SwitchRow
             android:id="@+id/linear_preview_wrapper"
             style="?android:attr/switchStyle"
             android:layout_width="match_parent"
-            android:layout_height="50dp"
+            android:layout_height="wrap_content"
+            android:minHeight="50dp"
             android:layout_below="@id/editor_text_layout"
             android:layout_centerHorizontal="true"
             android:layout_marginVertical="5dp"
@@ -75,7 +79,7 @@
                 android:layout_marginEnd="10dp"
                 android:layout_gravity="end"
                 android:checked="true"/>
-        </LinearLayout>
+        </com.github.handewo.neon.SwitchRow>
 
         <LinearLayout
             android:id="@+id/seekbarWrapper"
@@ -243,11 +247,14 @@
                 android:text="@string/italic" />
         </LinearLayout>
 
-        <!-- The font the text is drawn in: the phone's own, or a font file picked from the phone. -->
+        <!-- The two rows with a dropdown wrap their content and are at least as high as they were
+             fixed: at a large font size the field is taller than that, and a fixed height cut it.
+             The font the text is drawn in: the phone's own, or a font file picked from the phone. -->
         <LinearLayout
             android:id="@+id/font_layout"
             android:layout_width="match_parent"
-            android:layout_height="65dp"
+            android:layout_height="wrap_content"
+            android:minHeight="65dp"
             android:layout_below="@id/text_style_buttons"
             android:layout_centerHorizontal="true"
             android:layout_marginStart="13dp"
@@ -278,7 +285,8 @@
             android:id="@+id/orientation_layout"
             style="?android:attr/switchStyle"
             android:layout_width="match_parent"
-            android:layout_height="65sp"
+            android:layout_height="wrap_content"
+            android:minHeight="65sp"
             android:layout_marginStart="13dp"
             android:layout_marginEnd="13dp"
             android:layout_below="@id/font_layout"
@@ -305,11 +313,12 @@
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
-        <LinearLayout
+        <com.github.handewo.neon.SwitchRow
             android:id="@+id/linear_switch_wrapper"
             style="?android:attr/switchStyle"
             android:layout_width="match_parent"
-            android:layout_height="50sp"
+            android:layout_height="wrap_content"
+            android:minHeight="50sp"
             android:layout_below="@id/orientation_layout"
             android:layout_centerHorizontal="true"
             android:layout_marginVertical="5sp"
@@ -332,13 +341,14 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
                 android:layout_gravity="end"/>
-        </LinearLayout>
+        </com.github.handewo.neon.SwitchRow>
 
-        <LinearLayout
+        <com.github.handewo.neon.SwitchRow
             android:id="@+id/linear_vertical_wrapper"
             style="?android:attr/switchStyle"
             android:layout_width="match_parent"
-            android:layout_height="50sp"
+            android:layout_height="wrap_content"
+            android:minHeight="50sp"
             android:layout_below="@id/linear_switch_wrapper"
             android:layout_centerHorizontal="true"
             android:layout_marginVertical="5sp"
@@ -361,14 +371,15 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
                 android:layout_gravity="end"/>
-        </LinearLayout>
+        </com.github.handewo.neon.SwitchRow>
 
         <!-- Off: text that fits stands still. On: it walks anyway, in both modes. -->
-        <LinearLayout
+        <com.github.handewo.neon.SwitchRow
             android:id="@+id/linear_force_scroll_wrapper"
             style="?android:attr/switchStyle"
             android:layout_width="match_parent"
-            android:layout_height="50dp"
+            android:layout_height="wrap_content"
+            android:minHeight="50dp"
             android:layout_below="@id/linear_vertical_wrapper"
             android:layout_centerHorizontal="true"
             android:layout_marginVertical="5dp"
@@ -391,7 +402,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
                 android:layout_gravity="end"/>
-        </LinearLayout>
+        </com.github.handewo.neon.SwitchRow>
 
         <!-- What the user wants to keep for good is saved from here, and Load opens the history, where
              what is saved is at the top and what went on display before comes back from: two buttons of

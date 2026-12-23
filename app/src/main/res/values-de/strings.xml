@@ -15,7 +15,8 @@
     <string name="color_code_error">Kein gültiger Farbcode</string>
     <string name="color_chip_description">Gewählte Farbe %1$s</string>
     <string name="shadow">Schatten</string>
-    <string name="orientation_label">Ausrichtung sperren</string>
+    <!-- A floating label cannot wrap: "Ausrichtung sperren" is cut at font scale 2.0 on a narrow phone. -->
+    <string name="orientation_label">Rotation sperren</string>
     <string name="orientation_no">Nicht sperren</string>
     <string name="portrait">Hochformat</string>
     <string name="landscape">Querformat</string>

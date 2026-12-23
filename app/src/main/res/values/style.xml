@@ -17,16 +17,25 @@
         <item name="iconPadding">0dp</item>
     </style>
 
-    <!-- An outlined button of the editor page: Font color and Background, and History. A rounded
-         rectangle, not the pill Material 3 rounds a button into, with the theme's primary color for
-         its text. The text is kept to one line, so a large font on a narrow phone shows an ellipsis
-         instead of a cut word. -->
+    <!-- An outlined button of the editor page: Font color, Background, Bold, Italic, Save and Load.
+         A rounded rectangle, not the pill Material 3 rounds a button into, with the theme's primary
+         color for its text. The text is kept to one line. A label too long for its button is made
+         smaller to fit, down to 8 sp, before an ellipsis cuts it: from font scale 2.0 on, "Background"
+         did not fit the half of the row it has. The buttons are 48 dp high and center their text, so
+         they need no padding above and below it; with Material's padding there, the sizing shrank
+         every label at a large font scale, not only a long one. -->
     <style name="App.OutlinedButton" parent="Widget.Material3.Button.OutlinedButton">
         <item name="cornerRadius">8dp</item>
         <item name="android:paddingLeft">12dp</item>
         <item name="android:paddingRight">12dp</item>
+        <item name="android:paddingTop">0dp</item>
+        <item name="android:paddingBottom">0dp</item>
         <item name="android:maxLines">1</item>
         <item name="android:ellipsize">end</item>
+        <item name="autoSizeTextType">uniform</item>
+        <item name="autoSizeMinTextSize">8sp</item>
+        <item name="autoSizeMaxTextSize">14sp</item>
+        <item name="autoSizeStepGranularity">0.5sp</item>
     </style>
 
     <!-- Bold and Italic (activity_editor.xml): a button of the page that can be on. Off, it is like

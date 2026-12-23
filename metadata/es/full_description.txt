@@ -1,0 +1,19 @@
+<b>Una aplicación sencilla que desplaza texto a pantalla completa.</b>
+
+Características:
+<ul>
+<li>Sin anuncios.</li>
+<li>No necesita ningún permiso.</li>
+<li>Personaliza el color de la letra y del fondo, y la velocidad de desplazamiento.</li>
+<li>Ajusta el resplandor del texto.</li>
+<li>Pon el texto en negrita o en cursiva.</li>
+<li>Elige tu propio archivo de fuente (TTF u OTF).</li>
+<li>Desplazamiento horizontal o vertical, con texto de varias líneas en el modo vertical.</li>
+<li>Ve el texto desplazarse mientras cambias los ajustes, o desactiva «Vista previa en vivo» para escribir un texto largo con un tamaño cómodo.</li>
+<li>Detén el texto con un toque en la pantalla, y reanúdalo con otro.</li>
+<li>El texto que cabe en la pantalla se queda quieto, o se desplaza igualmente con «Forzar desplazamiento».</li>
+<li>Guarda un historial de los últimos 100 textos que mostraste, con su estilo, y vuelve a mostrar cualquiera de ellos.</li>
+<li>Guarda las configuraciones que quieras conservar con «Guardar» en el editor o con la estrella de una entrada del historial. Las entradas guardadas se quedan en la parte superior del historial.</li>
+<li>Exporta e importa tus ajustes y tu historial como un archivo YAML, con tus propios archivos de fuente si quieres.</li>
+<li>Fija la orientación de la pantalla.</li>
+</ul>

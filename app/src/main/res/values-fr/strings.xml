@@ -16,7 +16,8 @@
     <string name="color_code_error">Ce n\'est pas un code couleur</string>
     <string name="color_chip_description">Couleur choisie %1$s</string>
     <string name="shadow">Ombre</string>
-    <string name="orientation_label">Verrouiller l\'orientation</string>
+    <!-- A floating label cannot wrap: "Verrouiller l'orientation" is cut at font scale 2.0. -->
+    <string name="orientation_label">Fixer l\'orientation</string>
     <string name="orientation_no">Non</string>
     <string name="portrait">Portrait</string>
     <string name="landscape">Paysage</string>

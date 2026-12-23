@@ -1,0 +1,19 @@
+<b>Une application simple qui fait défiler du texte en plein écran.</b>
+
+Fonctionnalités :
+<ul>
+<li>Sans publicité.</li>
+<li>Aucune autorisation requise.</li>
+<li>Personnalisez la couleur du texte et de l'arrière-plan, ainsi que la vitesse de défilement.</li>
+<li>Ajustez la lueur du texte.</li>
+<li>Mettez le texte en gras ou en italique.</li>
+<li>Choisissez votre propre fichier de police (TTF ou OTF).</li>
+<li>Défilement horizontal ou vertical, avec plusieurs lignes en mode vertical.</li>
+<li>Voyez le texte défiler pendant que vous ajustez les réglages, ou désactivez l'option « Aperçu en direct » pour saisir un long texte à une taille confortable.</li>
+<li>Arrêtez le texte d'un simple toucher sur l'écran, et relancez-le d'un autre.</li>
+<li>Un texte qui tient dans l'écran reste immobile, ou défile quand même avec « Forcer le défilement ».</li>
+<li>Retrouvez l'historique des 100 derniers textes affichés, avec leur style, et affichez à nouveau celui que vous voulez.</li>
+<li>Enregistrez les configurations que vous voulez garder, avec Enregistrer dans l'éditeur ou avec l'étoile d'une entrée de l'historique. Les entrées enregistrées restent en haut de l'historique.</li>
+<li>Exportez et importez vos paramètres et votre historique dans un fichier YAML, avec vos propres polices si vous le souhaitez.</li>
+<li>Verrouillez l'orientation de l'écran.</li>
+</ul>

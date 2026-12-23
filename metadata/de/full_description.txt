@@ -1,0 +1,19 @@
+<b>Eine einfache App, die Text auf dem ganzen Bildschirm laufen lässt.</b>
+
+Funktionen:
+<ul>
+<li>Werbefrei.</li>
+<li>Keine Berechtigungen nötig.</li>
+<li>Farbe von Schrift und Hintergrund sowie die Geschwindigkeit anpassen.</li>
+<li>Das Leuchten des Textes einstellen.</li>
+<li>Text fett oder kursiv darstellen.</li>
+<li>Eigene Schriftartdatei auswählen (TTF oder OTF).</li>
+<li>Horizontal oder vertikal scrollen, mit mehrzeiligem Text im vertikalen Modus.</li>
+<li>Der Text scrollt live, während du die Einstellungen änderst. Oder schalte die „Live-Vorschau“ aus, um einen langen Text in einer angenehmen Größe einzugeben.</li>
+<li>Tippe auf die Anzeige, um den Text anzuhalten, und noch einmal, um weiterlaufen zu lassen.</li>
+<li>Text, der auf den Bildschirm passt, steht still, oder scrollt trotzdem mit „Scrollen erzwingen“.</li>
+<li>Die letzten 100 angezeigten Texte bleiben mit ihrem Stil im Verlauf, und jeder lässt sich wieder aufrufen.</li>
+<li>Speichere die Konfigurationen, die du behalten willst, mit „Speichern“ im Editor oder mit dem Stern eines Eintrags im Verlauf. Gespeicherte Einträge bleiben oben im Verlauf.</li>
+<li>Einstellungen und Verlauf als YAML-Datei exportieren und importieren, auf Wunsch mit eigenen Schriftartdateien.</li>
+<li>Rotation sperren.</li>
+</ul>
