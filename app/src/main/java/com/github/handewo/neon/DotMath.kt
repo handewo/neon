@@ -3,19 +3,58 @@ package com.github.handewo.neon
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.min
 
 /** The arithmetic of a dot-matrix screen. It is pure, so that it is unit-tested on the host. */
 object DotMath {
 
-    /** How many dots a screen has across, as the Game Boy Pocket's screen has. */
-    const val DOTS_ACROSS = 160
+    /**
+     * How wide a dot is at each size there is to choose, in dp, the smallest dots first: about 80
+     * of the smallest across a phone 360 dp wide. The first three grow by about a third each.
+     *
+     * How large they can be is set by the text. A dot is lit when the text covers half of it, and
+     * the stems of a letter are about a ninth of its height: a stem that lies across two dots
+     * lights neither, and the letter falls apart. So 8 dp still carries the default 100 sp, whose
+     * stems are about 9 dp. The owner asked for 10 dp too (2026-12-25), which wants a text of
+     * about 120 sp or more.
+     *
+     * A size in dp, and not a number of dots across the window: that is the same however the phone
+     * is held, and a system bar takes nothing from it. The first version counted the dots across
+     * the width of the window, and on a phone turned they were twice as wide.
+     */
+    private val DOT_DP = floatArrayOf(4.5f, 6f, 8f, 10f)
+
+    /** No dot is narrower than this, whatever the screen. */
+    private const val MIN_PITCH = 2
+
+    /** The sizes of dot there are to choose from, from [SMALLEST] to [LEVELS]: one for each of [DOT_DP]. */
+    const val LEVELS = 4
+    const val SMALLEST = 1
 
     /**
-     * The width of one dot, in whole pixels: about [DOTS_ACROSS] dots across [widthPx]. Whole
-     * pixels, so that every dot on a screen is as wide as every other. A width exactly between two
-     * pitches gets the larger.
+     * How many dots a line of text needs at least to be read, when it is shown as dots. A row of
+     * the history has a text small beside the dots of the screen, and takes smaller ones for it.
      */
-    fun pitch(widthPx: Int): Int = max(2, (widthPx / DOTS_ACROSS.toFloat() + 0.5f).toInt())
+    const val DOTS_PER_LINE = 10
+
+    /**
+     * The width of one dot, in whole pixels, at the size [level] of the dot on a screen of
+     * [density] pixels to the dp. Whole pixels, so that every dot on a screen is as wide as every
+     * other. A width exactly between two pixels gets the larger.
+     */
+    fun pitch(density: Float, level: Int = SMALLEST): Int {
+        val dp = DOT_DP[(level - 1).coerceIn(0, DOT_DP.lastIndex)]
+        return max(MIN_PITCH, floor(dp * density + 0.5f).toInt())
+    }
+
+    /**
+     * The dots to show a text in that is [textHeight] pixels high on a screen whose dots are
+     * [pitch] pixels wide: those, unless they are so coarse that fewer than [DOTS_PER_LINE] of them
+     * cover the height of the text, which cannot be read then. Such a text is shown in dots as wide
+     * as leave it [DOTS_PER_LINE] over its height.
+     */
+    fun pitchForText(textHeight: Int, pitch: Int): Int =
+        min(pitch, max(MIN_PITCH, textHeight / DOTS_PER_LINE))
 
     /**
      * How far a picture that lies at [position] pixels has to move, in pixels, to sit on whole dots:

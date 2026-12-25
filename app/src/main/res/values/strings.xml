@@ -28,6 +28,7 @@
     <string name="style_label">Style</string>
     <string name="style_plain">Plain</string>
     <string name="style_game_boy_pocket" translatable="false">Game Boy Pocket</string>
+    <string name="pixel_size">Pixel size</string>
     <string name="font_label">Font</string>
     <string name="font_default">Default</string>
     <string name="font_choose_file">Choose a font file…</string>

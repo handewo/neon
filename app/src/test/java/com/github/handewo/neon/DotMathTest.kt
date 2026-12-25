@@ -9,28 +9,60 @@ import kotlin.math.abs
 class DotMathTest {
 
     @Test
-    fun thePitchIsWholePixelsAndAboutSixteenDotsAcrossEveryHundred() {
-        // A 1080-pixel screen has 6.75 pixels to a dot: 7.
-        assertEquals(7, DotMath.pitch(1080))
-        assertEquals(5, DotMath.pitch(720))
-        assertEquals(9, DotMath.pitch(1440))
-        assertEquals(4, DotMath.pitch(560))
-        assertEquals(2, DotMath.pitch(300))
+    fun thePitchIsWholePixelsOfTheDotSizesInDp() {
+        // 4.5, 6 and 8 dp, on screens of 3, 2.75 and 2 pixels to the dp. A width exactly between
+        // two pixels gets the larger: 6 dp at 2.75 is 16.5 pixels, and 17.
+        assertEquals(14, DotMath.pitch(3f))
+        assertEquals(18, DotMath.pitch(3f, 2))
+        assertEquals(24, DotMath.pitch(3f, 3))
+        // 4.5, 6, 8 and 10 dp: 12, 16.5, 22 and 27.5 pixels, the halves to the larger.
+        assertEquals(listOf(12, 17, 22, 28), (1..4).map { DotMath.pitch(2.75f, it) })
+        assertEquals(listOf(9, 12, 16, 20), (1..4).map { DotMath.pitch(2f, it) })
     }
 
     @Test
-    fun aScreenIsNeverDividedByLessThanTwoPixels() {
-        assertEquals(2, DotMath.pitch(0))
-        assertEquals(2, DotMath.pitch(1))
-        assertEquals(2, DotMath.pitch(319))
+    fun aboutEightyOfTheSmallestDotsGoAcrossAPhone360DpWide() {
+        // However the phone is held, and whatever a system bar takes from the window: the dot is
+        // 4.5 dp, which changes with neither.
+        assertEquals(82, 990 / DotMath.pitch(2.75f))
+        assertEquals(77, 1080 / DotMath.pitch(3f))
     }
 
     @Test
-    fun everyScreenHasAboutSixteenDotsAcrossEveryHundredPixels() {
-        for (width in listOf(320, 480, 720, 1080, 1440, 2160, 3040)) {
-            val dots = width.toFloat() / DotMath.pitch(width)
-            assertTrue("$width pixels give $dots dots", dots in 140f..160f)
+    fun eachSizeAfterTheFirstHasWiderDots() {
+        for (density in listOf(1.5f, 2f, 2.625f, 2.75f, 3f, 3.5f, 4f)) {
+            for (level in 1 until DotMath.LEVELS) {
+                assertTrue(
+                    "at $density pixels to the dp: the dots of level ${level + 1} are wider than those of $level",
+                    DotMath.pitch(density, level + 1) > DotMath.pitch(density, level)
+                )
+            }
+            assertEquals("the smallest is the size by default", DotMath.pitch(density), DotMath.pitch(density, DotMath.SMALLEST))
+            assertEquals("a size there is not is the smallest", DotMath.pitch(density), DotMath.pitch(density, 0))
+            assertEquals("or the largest", DotMath.pitch(density, DotMath.LEVELS), DotMath.pitch(density, 99))
         }
+        // There is a size for every level, and no more: the last is 10 dp.
+        assertEquals(30, DotMath.pitch(3f, DotMath.LEVELS))
+    }
+
+    @Test
+    fun aDotIsNeverNarrowerThanTwoPixels() {
+        assertEquals(2, DotMath.pitch(0f))
+        assertEquals(2, DotMath.pitch(0.3f))
+        assertEquals(2, DotMath.pitch(0.3f, 3))
+    }
+
+    @Test
+    fun aSmallTextIsShownInDotsItCanBeReadIn() {
+        // The screen's dots where they leave a line of the text ten of them high.
+        assertEquals(7, DotMath.pitchForText(textHeight = 77, pitch = 7))
+        assertEquals(5, DotMath.pitchForText(textHeight = 56, pitch = 5))
+        // Coarser ones than that cannot show the text: the line gets smaller dots.
+        assertEquals(7, DotMath.pitchForText(textHeight = 77, pitch = 14))
+        assertEquals(5, DotMath.pitchForText(textHeight = 56, pitch = 9))
+        assertEquals(3, DotMath.pitchForText(textHeight = 30, pitch = 9))
+        // Never narrower than two pixels, whatever the text.
+        assertEquals(2, DotMath.pitchForText(textHeight = 5, pitch = 14))
     }
 
     @Test

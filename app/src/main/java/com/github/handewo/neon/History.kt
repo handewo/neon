@@ -39,6 +39,8 @@ data class HistoryEntry(
     val italic: Boolean = false,
     /** The look the text was shown in, as [DisplayStyle] names it. */
     val style: String = DisplayStyle.PLAIN.id,
+    /** The size of the dots where the style has any, from [DotMath.SMALLEST] to [DotMath.LEVELS]. */
+    val pixelSize: Int = DotMath.SMALLEST,
     /**
      * Whether the user saved this configuration to keep it for good. It is shown at the top of
      * the history, and neither the history's limit nor clearing it takes it.
@@ -71,7 +73,8 @@ data class HistoryEntry(
             font == other.font &&
             bold == other.bold &&
             italic == other.italic &&
-            style == other.style
+            style == other.style &&
+            pixelSize == other.pixelSize
 }
 
 /** The editor's configuration of this entry. */
@@ -90,7 +93,8 @@ fun HistoryEntry.toStatus() = EditorStatus(
     font = font,
     bold = bold,
     italic = italic,
-    style = style
+    style = style,
+    pixelSize = pixelSize
 )
 
 /** The history's copy of an editor configuration. */
@@ -108,7 +112,8 @@ fun EditorStatus.toHistoryEntry() = HistoryEntry(
     font = font,
     bold = bold,
     italic = italic,
-    style = style
+    style = style,
+    pixelSize = pixelSize
 )
 
 @Dao

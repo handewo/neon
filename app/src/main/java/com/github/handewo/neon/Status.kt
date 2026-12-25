@@ -37,6 +37,11 @@ data class EditorStatus(
      */
     val style: String = DisplayStyle.PLAIN.id,
     /**
+     * The size of the dots where the style has any, from [DotMath.SMALLEST] to [DotMath.LEVELS]:
+     * the smallest dots first. It is the user's whatever the style, and comes back with it.
+     */
+    val pixelSize: Int = DotMath.SMALLEST,
+    /**
      * Whether the editor's text box shows the text the way the display will: in its size, its
      * colors and its scrolling. It is an editor setting only: neither the display nor the
      * history has it.
@@ -86,6 +91,7 @@ fun Intent.putStatus(status: EditorStatus) {
     putExtra("BOLD", status.bold)
     putExtra("ITALIC", status.italic)
     putExtra("STYLE", status.style)
+    putExtra("PIXEL_SIZE", status.pixelSize)
 }
 
 /** The configuration in those extras, or null when the Intent carries none. */
@@ -106,7 +112,8 @@ fun Intent.getStatus(): EditorStatus? {
         font = getStringExtra("FONT_ID"),
         bold = getBooleanExtra("BOLD", false),
         italic = getBooleanExtra("ITALIC", false),
-        style = getStringExtra("STYLE") ?: DisplayStyle.PLAIN.id
+        style = getStringExtra("STYLE") ?: DisplayStyle.PLAIN.id,
+        pixelSize = getIntExtra("PIXEL_SIZE", DotMath.SMALLEST).coerceIn(DotMath.SMALLEST, DotMath.LEVELS)
     )
 }
 
@@ -120,7 +127,7 @@ interface EditorStatusDao {
     suspend fun getLastStatus(): EditorStatus?
 }
 
-@Database(entities = [EditorStatus::class, HistoryEntry::class], version = 12)
+@Database(entities = [EditorStatus::class, HistoryEntry::class], version = 13)
 abstract class AppDatabase : androidx.room.RoomDatabase() {
     abstract fun editorStatusDao(): EditorStatusDao
     abstract fun historyDao(): HistoryDao
@@ -146,6 +153,7 @@ abstract class AppDatabase : androidx.room.RoomDatabase() {
                     .addMigrations(MIGRATION_9_10)
                     .addMigrations(MIGRATION_10_11)
                     .addMigrations(MIGRATION_11_12)
+                    .addMigrations(MIGRATION_12_13)
                     .build()
                 INSTANCE = instance
                 instance
@@ -247,5 +255,13 @@ val MIGRATION_11_12 = object : Migration(11, 12) {
         // Plain, as every configuration was drawn before styles existed.
         db.execSQL("ALTER TABLE editor_status ADD COLUMN style TEXT NOT NULL DEFAULT 'plain'")
         db.execSQL("ALTER TABLE history ADD COLUMN style TEXT NOT NULL DEFAULT 'plain'")
+    }
+}
+
+val MIGRATION_12_13 = object : Migration(12, 13) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // The smallest dots, as every configuration had before the size could be chosen.
+        db.execSQL("ALTER TABLE editor_status ADD COLUMN pixelSize INTEGER NOT NULL DEFAULT 1")
+        db.execSQL("ALTER TABLE history ADD COLUMN pixelSize INTEGER NOT NULL DEFAULT 1")
     }
 }

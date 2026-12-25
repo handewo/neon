@@ -26,6 +26,7 @@
     <string name="preview">실시간 미리보기</string>
     <string name="style_label">스타일</string>
     <string name="style_plain">단색</string>
+    <string name="pixel_size">픽셀 크기</string>
     <string name="font_label">글꼴</string>
     <string name="font_default">기본값</string>
     <string name="font_choose_file">글꼴 파일 선택…</string>

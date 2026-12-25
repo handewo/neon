@@ -45,10 +45,11 @@ class HistoryEntryTest {
             entry.copy(font = "a-font"),
             entry.copy(bold = true),
             entry.copy(italic = true),
-            entry.copy(style = "game_boy_pocket")
+            entry.copy(style = "game_boy_pocket"),
+            entry.copy(pixelSize = 2)
         )
         // One different value per setting of the display, the font, its style and the look included.
-        assertEquals(14, others.size)
+        assertEquals(15, others.size)
         others.forEach { other ->
             assertFalse("differing in ${other}", entry.showsTheSameAs(other))
             assertFalse(other.showsTheSameAs(entry))
@@ -82,6 +83,7 @@ class HistoryEntryTest {
         assertEquals(entry.bold, status.bold)
         assertEquals(entry.italic, status.italic)
         assertEquals(entry.style, status.style)
+        assertEquals(entry.pixelSize, status.pixelSize)
         assertTrue(entry.showsTheSameAs(status.toHistoryEntry()))
     }
 

@@ -103,7 +103,9 @@ class DotGridDrawable(private val screen: DotScreen, pitch: Int) : Drawable() {
  * The dots stay where the screen has them and the picture moves in whole dots, as on a real
  * screen. The picture is taken once, on the view's own grid. The display's text view slides under
  * its dots (translationX/Y), so every drawing finds where the view is in its [gridOwner] and moves
- * the picture to the nearest whole dot, by at most half a dot. The editor's box does not move but
+ * the picture to the nearest whole dot, by at most half a dot. That takes a drawing for every step
+ * of the slide: a view that slides is drawn again by a hardware renderer only when it is
+ * invalidated, and `DisplayActivity` asks for that with every step of the animation. The editor's box does not move but
  * scrolls its content, so that scroll is rounded to whole dots. The picture is made anew only when
  * the text, the size, the pitch or the rounded scroll changes, never because the view slides.
  *

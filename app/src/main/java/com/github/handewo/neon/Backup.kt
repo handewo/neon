@@ -235,7 +235,8 @@ object BackupFile {
         "font" to font,
         "bold" to bold,
         "italic" to italic,
-        "style" to style
+        "style" to style,
+        "pixel_size" to pixelSize
     ) + if (withPreview) listOf("live_preview" to preview) else emptyList()
 
     /** The editor's settings, indented two spaces. */
@@ -476,6 +477,7 @@ object BackupFile {
             bold = flag("bold", false),
             italic = flag("italic", false),
             style = style("style"),
+            pixelSize = pixelSize("pixel_size"),
             preview = flag("live_preview", true)
         )
 
@@ -495,6 +497,7 @@ object BackupFile {
             bold = flag("bold", false),
             italic = flag("italic", false),
             style = style("style"),
+            pixelSize = pixelSize("pixel_size"),
             saved = flag("saved", false),
             shownAt = 0L
         )
@@ -563,6 +566,10 @@ object BackupFile {
          * read as Plain, as an unknown orientation word is: nothing is imported other than it was
          * written, and a newer version's style kept as Plain would be lost.
          */
+        /** The size of the dots, one of those there are. A size there is not makes the file invalid, as a wrong type does. */
+        private fun pixelSize(key: String): Int =
+            whole(key, DotMath.SMALLEST.toLong(), DotMath.LEVELS.toLong(), DotMath.SMALLEST.toLong()).toInt()
+
         private fun style(key: String): String {
             val value = map[key] ?: return DisplayStyle.PLAIN.id
             return (value as? String)?.takeIf { word -> DisplayStyle.entries.any { it.id == word } } ?: invalid(key)

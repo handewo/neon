@@ -109,7 +109,11 @@ class DisplayStyleTest {
 
         assertEquals(0xFFC4CFA1.toInt(), screen.background)
         assertEquals(0xFF1F1F1F.toInt(), screen.dots)
-        assertEquals(0xFF8B956D.toInt(), screen.gaps)
+        // The lines between the dots are lighter than the screen, in every color.
+        assertEquals(0xFFDDE3C9.toInt(), screen.gaps)
+        for (shift in listOf(0, 8, 16)) {
+            assertTrue("channel $shift", screen.gaps shr shift and 0xFF > screen.background shr shift and 0xFF)
+        }
     }
 
     @Test

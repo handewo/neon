@@ -81,6 +81,7 @@ class EditorActivity : AppCompatActivity() {
     private lateinit var fontSizeSeekBar: Slider
     private lateinit var speedSeekBar: Slider
     private lateinit var shadowSeekBar: Slider
+    private lateinit var pixelSizeSeekBar: Slider
     private lateinit var cutoutSwitch: SwitchMaterial
     private lateinit var verticalSwitch: SwitchMaterial
     private lateinit var forceScrollSwitch: SwitchMaterial
@@ -157,8 +158,8 @@ class EditorActivity : AppCompatActivity() {
     private var preview: Boolean = true
     /** What the text looks like: the user's own settings, or a style of the app's own that fixes them. */
     private var style: DisplayStyle = DisplayStyle.PLAIN
-    /** The width of a dot in the box, as wide as the dots of the display are on this screen. */
-    private val dotPitch: Int by lazy { DotMath.pitch(resources.displayMetrics.widthPixels) }
+    /** The size of the dots where the style has any: one of [DotMath.LEVELS], the smallest first. */
+    private var pixelSize: Int = DotMath.SMALLEST
     /** The text color of the theme, which the box has as a plain editor. */
     private lateinit var editorTextColors: ColorStateList
     /**
@@ -209,7 +210,8 @@ class EditorActivity : AppCompatActivity() {
         val look = look
         textLayout.boxBackgroundColor = look.bgColor
         editText?.dots?.let { dots ->
-            dots.pitch = dotPitch
+            // As wide as the display's dots are on this screen, at the size the user chose.
+            dots.pitch = DotMath.pitch(resources.displayMetrics.density, pixelSize)
             dots.screen = look.screen
         }
     }
@@ -256,7 +258,11 @@ class EditorActivity : AppCompatActivity() {
         showRowsTheStyleLeaves()
     }
 
-    /** The rows of the settings a style fixes are on the page only while the text is Plain. */
+    /**
+     * Puts on the page the rows that mean something under the style: those of the settings a style
+     * fixes are on it only while the text is Plain, and the size of the dots only under a style
+     * that has dots.
+     */
     private fun showRowsTheStyleLeaves() {
         val fixed = style.fixes
         fun row(id: Int, vararg settings: EditorField) {
@@ -267,6 +273,8 @@ class EditorActivity : AppCompatActivity() {
         row(R.id.color_button, EditorField.FONT_COLOR, EditorField.BG_COLOR)
         row(R.id.text_style_buttons, EditorField.BOLD, EditorField.ITALIC)
         row(R.id.font_layout, EditorField.FONT)
+        findViewById<View>(R.id.pixel_size_layout).visibility =
+            if (style.screen == null) View.GONE else View.VISIBLE
     }
 
     /** Draws in the style [value], as the user chooses it on its control, from now on. */
@@ -450,6 +458,12 @@ class EditorActivity : AppCompatActivity() {
         shadowSeekBar.value = value
     }
 
+    /** Puts the size of the dots on its slider, as one of the [DotMath.LEVELS] there are. */
+    private fun showPixelSize(value: Int) {
+        pixelSize = value.coerceIn(DotMath.SMALLEST, DotMath.LEVELS)
+        pixelSizeSeekBar.value = pixelSize.toFloat()
+    }
+
     private fun showOrientation(value: Int) {
         val labels = resources.getStringArray(R.array.orientation_options)
         orientation = value.coerceIn(0, labels.lastIndex)
@@ -513,6 +527,7 @@ class EditorActivity : AppCompatActivity() {
             showBold(status.bold)
             showItalic(status.italic)
             showStyle(DisplayStyle.fromId(status.style))
+            showPixelSize(status.pixelSize)
             fontColor = status.fontColor
             bgColor = status.bgColor
         }
@@ -541,7 +556,8 @@ class EditorActivity : AppCompatActivity() {
         font = font,
         bold = bold,
         italic = italic,
-        style = style.id
+        style = style.id,
+        pixelSize = pixelSize
     )
 
     /** The font the stored settings were last saved with, to tell when a save leaves a font unused. */
@@ -589,6 +605,7 @@ class EditorActivity : AppCompatActivity() {
         backupStore = BackupStore(applicationContext, fontStore)
         exportChoice = ExportChoice.from(savedInstanceState?.getBundle("export_choice"))
         shadowSeekBar = findViewById(R.id.shadow_seekbar)
+        pixelSizeSeekBar = findViewById(R.id.pixel_size_seekbar)
         orientationMenu = findViewById(R.id.orientation_view)
         val database = AppDatabase.getDatabase(applicationContext)
         editorStatusDao = database.editorStatusDao()
@@ -655,6 +672,7 @@ class EditorActivity : AppCompatActivity() {
                     restore(EditorField.BOLD) { showBold(lastStatus.bold) }
                     restore(EditorField.ITALIC) { showItalic(lastStatus.italic) }
                     restore(EditorField.STYLE) { showStyle(DisplayStyle.fromId(lastStatus.style)) }
+                    restore(EditorField.PIXEL_SIZE) { showPixelSize(lastStatus.pixelSize) }
                     restore(EditorField.PREVIEW) { showPreview(lastStatus.preview) }
                     restore(EditorField.FONT_COLOR) { fontColor = lastStatus.fontColor }
                     restore(EditorField.BG_COLOR) { bgColor = lastStatus.bgColor }
@@ -785,6 +803,16 @@ class EditorActivity : AppCompatActivity() {
                 updateScroller()
             }
         }
+        // The size of the dots, in the steps there are. The box's dots follow at once.
+        pixelSizeSeekBar.addOnChangeListener { _, value, fromUser ->
+            if (fromUser) {
+                restoreState.onEdited(EditorField.PIXEL_SIZE)
+                showPixelSize(value.toInt())
+                updateEditorBgColor()
+                updateScroller()
+            }
+        }
+        pixelSizeSeekBar.setLabelFormatter { value: Float -> value.toInt().toString() }
         orientationMenu.setOnItemClickListener { _, _, position, _ ->
             restoreState.onEdited(EditorField.ORIENTATION)
             orientation = position
@@ -820,6 +848,7 @@ class EditorActivity : AppCompatActivity() {
             fontSizeSeekBar,
             speedSeekBar,
             shadowSeekBar,
+            pixelSizeSeekBar,
             cutoutSwitch,
             verticalSwitch,
             forceScrollSwitch,

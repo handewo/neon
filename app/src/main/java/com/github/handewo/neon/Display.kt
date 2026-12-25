@@ -79,6 +79,8 @@ class DisplayActivity : AppCompatActivity() {
         val font = intent.getStringExtra("FONT_ID")
         val bold = intent.getBooleanExtra("BOLD", false)
         val italic = intent.getBooleanExtra("ITALIC", false)
+        // The size of the dots, where the style has any: one of the three there are to choose from.
+        val pixelSize = intent.getIntExtra("PIXEL_SIZE", DotMath.SMALLEST).coerceIn(DotMath.SMALLEST, DotMath.LEVELS)
         // What the text is drawn with: the settings above, or what the style fixes in their place.
         val look = DisplayStyle.fromId(intent.getStringExtra("STYLE")).lookOf(fontColor, bgColor, shadow, font, bold, italic)
         if (!verticalMode) {
@@ -101,7 +103,7 @@ class DisplayActivity : AppCompatActivity() {
         } else {
             // The dots belong to the screen and stay where they are while the text moves over them.
             // So the content root wears the grid, and the text view only puts its dots on it.
-            dotPitch = DotMath.pitch(resources.displayMetrics.widthPixels)
+            dotPitch = DotMath.pitch(resources.displayMetrics.density, pixelSize)
             contentRoot.background = DotGridDrawable(screen, dotPitch)
             displayText.dots.screen = screen
             displayText.dots.pitch = dotPitch
@@ -281,6 +283,13 @@ class DisplayActivity : AppCompatActivity() {
         animation.interpolator = LinearInterpolator()
         scrollAnimation = animation
         animationStarted = true
+        if (dotPitch > 0) {
+            // The dots step from one to the next, and which dot shows what is worked out when the
+            // text view draws. A view that slides is not drawn again by a hardware renderer unless
+            // it is invalidated: its translation only moves what it drew the last time, by pixels
+            // and off the grid. So every step of the animation has the view drawn again.
+            animation.addUpdateListener { displayText.invalidate() }
+        }
 
         if (verticalMode) {
             // Start after the band has been laid out at its new height.

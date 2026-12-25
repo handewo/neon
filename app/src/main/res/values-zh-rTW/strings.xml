@@ -26,6 +26,7 @@
     <string name="preview">即時預覽</string>
     <string name="style_label">樣式</string>
     <string name="style_plain">純色</string>
+    <string name="pixel_size">像素大小</string>
     <string name="font_label">字型</string>
     <string name="font_default">預設</string>
     <string name="font_choose_file">選擇字型檔案…</string>

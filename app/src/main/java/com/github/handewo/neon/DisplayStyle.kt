@@ -7,7 +7,8 @@ import androidx.annotation.StringRes
  *
  * @property background the lit screen, between the dots
  * @property dots a dot that is on
- * @property gaps the thin lines between the dots, a shade darker than the screen
+ * @property gaps the thin lines between the dots, over the whole screen and over lit dots alike.
+ * A shade lighter than the screen is what parts the dots without darkening the screen
  */
 data class DotScreen(val background: Int, val dots: Int, val gaps: Int)
 
@@ -48,7 +49,7 @@ enum class DisplayStyle(val id: String, @StringRes val nameRes: Int, val screen:
     GAME_BOY_POCKET(
         "game_boy_pocket",
         R.string.style_game_boy_pocket,
-        DotScreen(background = 0xFFC4CFA1.toInt(), dots = 0xFF1F1F1F.toInt(), gaps = 0xFF8B956D.toInt())
+        DotScreen(background = 0xFFC4CFA1.toInt(), dots = 0xFF1F1F1F.toInt(), gaps = 0xFFDDE3C9.toInt())
     );
 
     /** The settings this style fixes: none where the text is the user's own, and all the screen decides. */

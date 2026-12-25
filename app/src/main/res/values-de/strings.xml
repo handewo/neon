@@ -27,6 +27,7 @@
     <string name="preview">Live-Vorschau</string>
     <string name="style_label">Stil</string>
     <string name="style_plain">Einfach</string>
+    <string name="pixel_size">Pixelgröße</string>
     <string name="font_label">Schriftart</string>
     <string name="font_default">Standard</string>
     <string name="font_choose_file">Schriftartdatei auswählen…</string>

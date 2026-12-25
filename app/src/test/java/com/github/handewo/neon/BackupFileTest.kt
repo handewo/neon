@@ -78,6 +78,7 @@ class BackupFileTest {
             bold = true,
             italic = true,
             style = "game_boy_pocket",
+            pixelSize = 3,
             preview = false
         )
         val history = listOf(
@@ -86,7 +87,7 @@ class BackupFileTest {
                 bold = true
             ),
             settings.toHistoryEntry().copy(text = "你好 🎉", verticalMode = true, font = fontId, saved = true),
-            settings.toHistoryEntry().copy(text = "true", italic = true, style = "game_boy_pocket"),
+            settings.toHistoryEntry().copy(text = "true", italic = true, style = "game_boy_pocket", pixelSize = 2),
             settings.toHistoryEntry().copy(text = "  12:30  ", speed = 5L, shadow = 0f, orientation = 4)
         )
         val backup = Backup(stored, history, listOf(BackupFont(fontId, "My Font.ttf", fontFile)))
@@ -113,7 +114,7 @@ class BackupFileTest {
             "app: \"Neon\"", "format: 1", "settings:",
             "  text: \"Hello\"", "  font_size: 100", "  font_color: \"#F56C6C\"", "  background_color: \"#686DE0\"",
             "  speed: 200", "  shadow: 17.0", "  orientation: \"no\"", "  cutout: false", "  vertical: false",
-            "  force_scroll: false", "  font: null", "  bold: false", "  italic: false", "  style: \"plain\"", "  live_preview: true",
+            "  force_scroll: false", "  font: null", "  bold: false", "  italic: false", "  style: \"plain\"", "  pixel_size: 1", "  live_preview: true",
             "history:", "- text: \"Welcome\""
         )
         // The first line is the one that says what the file is.
@@ -126,6 +127,12 @@ class BackupFileTest {
             listOf("  style: \"game_boy_pocket\""),
             written(Backup(settings.copy(style = "game_boy_pocket"), null)).lines().filter { it.contains("style") }
         )
+        // The size of the dots is one of the three there are, as a whole number.
+        assertEquals(
+            listOf("  pixel_size: ${DotMath.LEVELS}"),
+            written(Backup(settings.copy(pixelSize = DotMath.LEVELS), null)).lines().filter { it.contains("pixel_size") }
+        )
+        assertEquals(DotMath.LEVELS, read(written(Backup(settings.copy(pixelSize = DotMath.LEVELS), null))).settings!!.pixelSize)
 
         // A long text is one line, whatever is in it.
         val long = "word ".repeat(60).trim()
@@ -199,6 +206,7 @@ class BackupFileTest {
             "history:\n  - text: \"a\"\n    saved: 1" to "history[0].saved",
             "history:\n  - text: \"a\"\n    style: retro" to "history[0].style",
             "history:\n  - text: \"a\"\n    style: 5" to "history[0].style",
+            "history:\n  - text: \"a\"\n    pixel_size: 5" to "history[0].pixel_size",
             "fonts:\n  - \"a font\"" to "fonts[0]",
             "fonts:\n  - file: \"AAAA\"" to "fonts[0].id",
             "fonts:\n  - id: \"$fontId\"\n    name: 7\n    file: \"AAAA\"" to "fonts[0].name",
@@ -225,7 +233,9 @@ class BackupFileTest {
             "cutout: maybe", "vertical: 1", "force_scroll: \"on\"", "bold: nullish", "live_preview: 0",
             "font: abc", "font: 12",
             // A style this version does not know is refused, not read as Plain.
-            "style: retro", "style: 5", "style: true"
+            "style: retro", "style: 5", "style: true",
+            // A size of dot there is not is refused too: nothing is imported other than it was written.
+            "pixel_size: 0", "pixel_size: 5", "pixel_size: 1.5", "pixel_size: \"2\""
         )
         for (line in settingsCases) {
             assertEquals(line, "settings.${line.substringBefore(':')}", whereItWentWrong(settingsFile(line)))

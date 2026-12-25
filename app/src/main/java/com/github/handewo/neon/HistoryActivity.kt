@@ -34,8 +34,8 @@ class HistoryActivity : AppCompatActivity() {
     private lateinit var fonts: FontStore
     private lateinit var list: LinearLayout
     private lateinit var empty: View
-    /** The width of a dot on a row of a dot-matrix style, as wide as the dots of the display are on this screen. */
-    private val dotPitch: Int by lazy { DotMath.pitch(resources.displayMetrics.widthPixels) }
+    /** The width of the display's dots on this screen at the size [level], which a row of a dot-matrix style may have. */
+    private fun dotPitch(level: Int) = DotMath.pitch(resources.displayMetrics.density, level)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -126,10 +126,12 @@ class HistoryActivity : AppCompatActivity() {
             text.background = box(look.bgColor)
         } else {
             // An entry in a dot-matrix style is a small screen of it: the text is the dots of a
-            // grid that fills the box, which has square corners, as a screen has.
-            text.dots.pitch = dotPitch
+            // grid that fills the box, which has square corners, as a screen has. The text is small
+            // here, so the dots are the display's only where ten of them cover a line of it.
+            val pitch = DotMath.pitchForText(text.lineHeight, dotPitch(entry.pixelSize))
+            text.dots.pitch = pitch
             text.dots.screen = screen
-            text.background = LayerDrawable(arrayOf(DotGridDrawable(screen, dotPitch), outline()))
+            text.background = LayerDrawable(arrayOf(DotGridDrawable(screen, pitch), outline()))
         }
         row.findViewById<TextView>(R.id.history_item_caption).text = caption(entry)
         return row

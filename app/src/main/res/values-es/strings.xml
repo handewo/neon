@@ -28,6 +28,7 @@
     <string name="preview">Vista previa en vivo</string>
     <string name="style_label">Estilo</string>
     <string name="style_plain">Sencillo</string>
+    <string name="pixel_size">Tamaño de píxel</string>
     <string name="font_label">Fuente</string>
     <string name="font_default">Predeterminada</string>
     <string name="font_choose_file">Elegir un archivo de fuente…</string>

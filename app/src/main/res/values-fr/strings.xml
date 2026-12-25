@@ -28,6 +28,7 @@
     <string name="preview">Aperçu en direct</string>
     <string name="style_label">Style</string>
     <string name="style_plain">Simple</string>
+    <string name="pixel_size">Taille des pixels</string>
     <string name="font_label">Police</string>
     <string name="font_default">Par défaut</string>
     <string name="font_choose_file">Choisir un fichier de police…</string>
