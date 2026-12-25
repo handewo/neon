@@ -44,10 +44,11 @@ class HistoryEntryTest {
             entry.copy(forceScroll = true),
             entry.copy(font = "a-font"),
             entry.copy(bold = true),
-            entry.copy(italic = true)
+            entry.copy(italic = true),
+            entry.copy(style = "game_boy_pocket")
         )
-        // One different value per setting of the display, the font and its style included.
-        assertEquals(13, others.size)
+        // One different value per setting of the display, the font, its style and the look included.
+        assertEquals(14, others.size)
         others.forEach { other ->
             assertFalse("differing in ${other}", entry.showsTheSameAs(other))
             assertFalse(other.showsTheSameAs(entry))
@@ -80,7 +81,17 @@ class HistoryEntryTest {
         assertEquals(entry.font, status.font)
         assertEquals(entry.bold, status.bold)
         assertEquals(entry.italic, status.italic)
+        assertEquals(entry.style, status.style)
         assertTrue(entry.showsTheSameAs(status.toHistoryEntry()))
+    }
+
+    @Test
+    fun aStyleTravelsWithTheConfiguration() {
+        val retro = entry.copy(style = "game_boy_pocket")
+
+        assertEquals("game_boy_pocket", retro.toStatus().style)
+        assertEquals("game_boy_pocket", retro.toStatus().toHistoryEntry().style)
+        assertFalse(retro.showsTheSameAs(entry.copy(style = "plain")))
     }
 
     @Test

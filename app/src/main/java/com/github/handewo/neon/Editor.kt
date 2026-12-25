@@ -34,7 +34,6 @@ import com.google.android.material.slider.Slider
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
-import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -76,7 +75,7 @@ class EditorActivity : AppCompatActivity() {
 
     // What a phone that has stored nothing yet starts with, until the stored settings are read.
     private var fontSize = Defaults.FONT_SIZE
-    private var editText: TextInputEditText? = null
+    private var editText: DotMatrixEditText? = null
     private lateinit var textLayout: TextInputLayout
     private var textScroller: TextScroller? = null
     private lateinit var fontSizeSeekBar: Slider
@@ -89,6 +88,7 @@ class EditorActivity : AppCompatActivity() {
     private lateinit var boldButton: MaterialButton
     private lateinit var italicButton: MaterialButton
     private lateinit var fontMenu: MaterialAutoCompleteTextView
+    private lateinit var styleMenu: MaterialAutoCompleteTextView
     private lateinit var fontStore: FontStore
     private lateinit var orientationMenu: MaterialAutoCompleteTextView
     private lateinit var historyStore: HistoryStore
@@ -155,6 +155,10 @@ class EditorActivity : AppCompatActivity() {
     private var italic: Boolean = false
     /** Whether the text box is the display's preview, or a plain editor at a comfortable size. */
     private var preview: Boolean = true
+    /** What the text looks like: the user's own settings, or a style of the app's own that fixes them. */
+    private var style: DisplayStyle = DisplayStyle.PLAIN
+    /** The width of a dot in the box, as wide as the dots of the display are on this screen. */
+    private val dotPitch: Int by lazy { DotMath.pitch(resources.displayMetrics.widthPixels) }
     /** The text color of the theme, which the box has as a plain editor. */
     private lateinit var editorTextColors: ColorStateList
     /**
@@ -175,28 +179,47 @@ class EditorActivity : AppCompatActivity() {
     private var orientation = 0
 
 
+    /**
+     * What the text box shows the text in while it is the preview: the settings, or what the style
+     * fixes in their place.
+     */
+    private val look: Look
+        get() = style.lookOf(fontColor, bgColor, shadow, font, bold, italic)
+
     /** The display's color and glow go on the text box only while it is the preview. */
     private fun updateEditorFontColor() {
         if (!preview) return
-        editText?.setTextColor(fontColor)
+        val look = look
+        editText?.setTextColor(look.fontColor)
         editText?.setShadowLayer(
-            shadow,
+            look.shadow,
             0f,
             0f,
-            fontColor
+            look.fontColor
         )
     }
 
+    /**
+     * The display's background goes on the text box's frame only while it is the preview, and
+     * the dots of the style's screen with it: as the preview, the box shows the text as dots
+     * wherever the display does.
+     */
     private fun updateEditorBgColor() {
         if (!preview) return
-        textLayout.boxBackgroundColor = bgColor
+        val look = look
+        textLayout.boxBackgroundColor = look.bgColor
+        editText?.dots?.let { dots ->
+            dots.pitch = dotPitch
+            dots.screen = look.screen
+        }
     }
 
     /** The chosen font and its style go on the text box only while it is the preview. */
     private fun updateEditorTypeface() {
+        val look = look
         editText?.setTypeface(
-            if (preview) fontStore.typeface(font) ?: Typeface.DEFAULT else Typeface.DEFAULT,
-            textStyle(preview && bold, preview && italic)
+            if (preview) fontStore.typeface(look.font) ?: Typeface.DEFAULT else Typeface.DEFAULT,
+            textStyle(preview && look.bold, preview && look.italic)
         )
         // Lines are higher or lower in another font, so the box is laid out again, now and once
         // more after that layout, when the new line height is known.
@@ -219,6 +242,40 @@ class EditorActivity : AppCompatActivity() {
         items += getString(R.string.font_choose_file)
         fontMenu.setSimpleItems(items.toTypedArray())
         fontMenu.setText(name ?: own, false)
+    }
+
+    /**
+     * Puts the style [value] on its control and on the page. Under Plain the look is the user's
+     * own, and the rows of its settings are on the page. Under a style of the app's own the rows
+     * of what it fixes are gone. What the user set on them stays, and is on the page again under
+     * Plain. The box takes the style's look where the other settings are put on it.
+     */
+    private fun showStyle(value: DisplayStyle) {
+        style = value
+        styleMenu.setText(getString(value.nameRes), false)
+        showRowsTheStyleLeaves()
+    }
+
+    /** The rows of the settings a style fixes are on the page only while the text is Plain. */
+    private fun showRowsTheStyleLeaves() {
+        val fixed = style.fixes
+        fun row(id: Int, vararg settings: EditorField) {
+            findViewById<View>(id).visibility =
+                if (settings.any { it in fixed }) View.GONE else View.VISIBLE
+        }
+        row(R.id.scrolling_shadow, EditorField.SHADOW)
+        row(R.id.color_button, EditorField.FONT_COLOR, EditorField.BG_COLOR)
+        row(R.id.text_style_buttons, EditorField.BOLD, EditorField.ITALIC)
+        row(R.id.font_layout, EditorField.FONT)
+    }
+
+    /** Draws in the style [value], as the user chooses it on its control, from now on. */
+    private fun useStyle(value: DisplayStyle) {
+        showStyle(value)
+        updateEditorFontColor()
+        updateEditorBgColor()
+        updateEditorTypeface()
+        updateScroller()
     }
 
     /** Draws with the font [id], null for the phone's own font, from now on. */
@@ -327,8 +384,12 @@ class EditorActivity : AppCompatActivity() {
         )
     }
 
-    /** An outlined text field again, inset like the other fields of the page. */
+    /**
+     * An outlined text field again, inset like the other fields of the page, and a plain editor:
+     * it shows no dots.
+     */
     private fun showBoxAsTextField() {
+        editText?.dots?.screen = null
         textLayout.isHintEnabled = true
         // The frame hands its label to the box when the label is switched off, and does not
         // take it back by itself.
@@ -451,6 +512,7 @@ class EditorActivity : AppCompatActivity() {
             showFont(status.font)
             showBold(status.bold)
             showItalic(status.italic)
+            showStyle(DisplayStyle.fromId(status.style))
             fontColor = status.fontColor
             bgColor = status.bgColor
         }
@@ -478,7 +540,8 @@ class EditorActivity : AppCompatActivity() {
         preview = preview,
         font = font,
         bold = bold,
-        italic = italic
+        italic = italic,
+        style = style.id
     )
 
     /** The font the stored settings were last saved with, to tell when a save leaves a font unused. */
@@ -521,6 +584,7 @@ class EditorActivity : AppCompatActivity() {
         boldButton = findViewById(R.id.bold_button)
         italicButton = findViewById(R.id.italic_button)
         fontMenu = findViewById(R.id.font_view)
+        styleMenu = findViewById(R.id.style_view)
         fontStore = FontStore(applicationContext)
         backupStore = BackupStore(applicationContext, fontStore)
         exportChoice = ExportChoice.from(savedInstanceState?.getBundle("export_choice"))
@@ -531,6 +595,9 @@ class EditorActivity : AppCompatActivity() {
         historyStore = HistoryStore(database.historyDao(), editorStatusDao, fontStore)
         // The phone's own font, until the stored settings say otherwise.
         showFont(null)
+        // Plain, until the stored settings say otherwise.
+        styleMenu.setSimpleItems(DisplayStyle.entries.map { getString(it.nameRes) }.toTypedArray())
+        showStyle(DisplayStyle.PLAIN)
         // What the box has from its layout alone, read before the preview puts anything on it.
         editText?.let { editor ->
             editorTextColors = editor.textColors ?: ColorStateList.valueOf(editor.currentTextColor)
@@ -587,6 +654,7 @@ class EditorActivity : AppCompatActivity() {
                     restore(EditorField.FONT) { showFont(lastStatus.font) }
                     restore(EditorField.BOLD) { showBold(lastStatus.bold) }
                     restore(EditorField.ITALIC) { showItalic(lastStatus.italic) }
+                    restore(EditorField.STYLE) { showStyle(DisplayStyle.fromId(lastStatus.style)) }
                     restore(EditorField.PREVIEW) { showPreview(lastStatus.preview) }
                     restore(EditorField.FONT_COLOR) { fontColor = lastStatus.fontColor }
                     restore(EditorField.BG_COLOR) { bgColor = lastStatus.bgColor }
@@ -736,6 +804,14 @@ class EditorActivity : AppCompatActivity() {
                     fontMenu.post { fontMenu.setText(name ?: own, false) }
                 }
             }
+        }
+
+        // A style of the app's own fixes the colors, the glow, the font and its style. What the
+        // user set them to stays, and is what the text is drawn in under Plain again.
+        styleMenu.setOnItemClickListener { _, _, position, _ ->
+            restoreState.onEdited(EditorField.STYLE)
+            val chosen = DisplayStyle.entries.getOrElse(position) { return@setOnItemClickListener }
+            useStyle(chosen)
         }
 
         // Touching a setting shows the scrolling, so each of these starts by leaving the box. The
@@ -1031,6 +1107,7 @@ class EditorActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         outState.putString("editor_text", editText?.text.toString())
         outState.putInt("font_size", fontSize)
+        outState.putString("style", style.id)
         exportChoice?.let { choice -> outState.putBundle("export_choice", Bundle().apply { choice.into(this) }) }
     }
 
@@ -1044,6 +1121,15 @@ class EditorActivity : AppCompatActivity() {
             val savedFontSize = savedInstanceState.getInt("font_size", Defaults.FONT_SIZE)
             editText?.setText(editorText)
             if (preview) editText?.setTextSize(TypedValue.COMPLEX_UNIT_SP, savedFontSize.toFloat())
+            // The page is built with every row on it. A style that was on takes its rows away
+            // again, and its look goes on the box, before the first frame.
+            val savedStyle = savedInstanceState.getString("style")
+            if (savedStyle != null) {
+                showStyle(DisplayStyle.fromId(savedStyle))
+                updateEditorFontColor()
+                updateEditorBgColor()
+                updateEditorTypeface()
+            }
         }
     }
 

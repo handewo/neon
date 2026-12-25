@@ -24,6 +24,8 @@
     <string name="vertical">上下滚动</string>
     <string name="force_scroll">强制滚动</string>
     <string name="preview">实时预览</string>
+    <string name="style_label">样式</string>
+    <string name="style_plain">纯色</string>
     <string name="font_label">字体</string>
     <string name="font_default">默认</string>
     <string name="font_choose_file">选择字体文件…</string>

@@ -31,6 +31,12 @@ data class EditorStatus(
     val bold: Boolean = false,
     val italic: Boolean = false,
     /**
+     * The look the text is shown in, as [DisplayStyle] names it: "plain" is the user's own
+     * settings, and another style fixes some of them. The user's own values stay stored while a
+     * style is on, and are back when Plain is chosen again.
+     */
+    val style: String = DisplayStyle.PLAIN.id,
+    /**
      * Whether the editor's text box shows the text the way the display will: in its size, its
      * colors and its scrolling. It is an editor setting only: neither the display nor the
      * history has it.
@@ -79,6 +85,7 @@ fun Intent.putStatus(status: EditorStatus) {
     putExtra("FONT_ID", status.font)
     putExtra("BOLD", status.bold)
     putExtra("ITALIC", status.italic)
+    putExtra("STYLE", status.style)
 }
 
 /** The configuration in those extras, or null when the Intent carries none. */
@@ -98,7 +105,8 @@ fun Intent.getStatus(): EditorStatus? {
         forceScroll = getBooleanExtra("FORCE_SCROLL", false),
         font = getStringExtra("FONT_ID"),
         bold = getBooleanExtra("BOLD", false),
-        italic = getBooleanExtra("ITALIC", false)
+        italic = getBooleanExtra("ITALIC", false),
+        style = getStringExtra("STYLE") ?: DisplayStyle.PLAIN.id
     )
 }
 
@@ -112,7 +120,7 @@ interface EditorStatusDao {
     suspend fun getLastStatus(): EditorStatus?
 }
 
-@Database(entities = [EditorStatus::class, HistoryEntry::class], version = 11)
+@Database(entities = [EditorStatus::class, HistoryEntry::class], version = 12)
 abstract class AppDatabase : androidx.room.RoomDatabase() {
     abstract fun editorStatusDao(): EditorStatusDao
     abstract fun historyDao(): HistoryDao
@@ -137,6 +145,7 @@ abstract class AppDatabase : androidx.room.RoomDatabase() {
                     .addMigrations(MIGRATION_8_9)
                     .addMigrations(MIGRATION_9_10)
                     .addMigrations(MIGRATION_10_11)
+                    .addMigrations(MIGRATION_11_12)
                     .build()
                 INSTANCE = instance
                 instance
@@ -230,5 +239,13 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
         db.execSQL("ALTER TABLE editor_status ADD COLUMN italic INTEGER NOT NULL DEFAULT 0")
         db.execSQL("ALTER TABLE history ADD COLUMN bold INTEGER NOT NULL DEFAULT 0")
         db.execSQL("ALTER TABLE history ADD COLUMN italic INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // Plain, as every configuration was drawn before styles existed.
+        db.execSQL("ALTER TABLE editor_status ADD COLUMN style TEXT NOT NULL DEFAULT 'plain'")
+        db.execSQL("ALTER TABLE history ADD COLUMN style TEXT NOT NULL DEFAULT 'plain'")
     }
 }

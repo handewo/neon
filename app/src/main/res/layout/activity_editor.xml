@@ -23,7 +23,8 @@
              page starts with the preview on. The label starts on here all the same: the outline gets
              the gap behind the label only from a frame that starts with its label on. The box takes
              the frame's text style, whose letter spacing the display does not have: as the preview it
-             must draw the text as the display does. -->
+             must draw the text as the display does. It is a DotMatrixEditText: while a dot-matrix
+             style is on and the box is the preview, it shows its text as the dots of that screen. -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/editor_text_layout"
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -32,7 +33,7 @@
             android:layout_marginBottom="5dp"
             android:hint="@string/editor_text_label">
 
-            <com.google.android.material.textfield.TextInputEditText
+            <com.github.handewo.neon.DotMatrixEditText
                 android:id="@+id/editor_text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -81,11 +82,45 @@
                 android:checked="true"/>
         </com.github.handewo.neon.SwitchRow>
 
+        <!-- What the text looks like: Plain, the colors, the glow, the font and its style as they are
+             set on this page, or a style of the app's own, which fixes them: while one is on, the
+             rows of what it fixes are not on the page. It leads the look's settings, so that the
+             sliders with the rest follow it. Its field is like the one for the orientation: a name
+             too long for it goes onto another line, which the row grows to hold, and is never cut. -->
+        <LinearLayout
+            android:id="@+id/style_layout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="65dp"
+            android:layout_below="@id/linear_preview_wrapper"
+            android:layout_centerHorizontal="true"
+            android:layout_marginStart="13dp"
+            android:layout_marginEnd="13dp"
+            android:layout_marginVertical="5dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/style_text"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:hintTextAppearance="@style/App.hintTextAppearance"
+                android:hint="@string/style_label">
+
+                <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                    android:id="@+id/style_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="none" />
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+
         <LinearLayout
             android:id="@+id/seekbarWrapper"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_below="@id/linear_preview_wrapper"
+            android:layout_below="@id/style_layout"
             android:gravity="center_vertical"
             android:orientation="vertical">
         <LinearLayout
@@ -247,9 +282,11 @@
                 android:text="@string/italic" />
         </LinearLayout>
 
-        <!-- The two rows with a dropdown wrap their content and are at least as high as they were
-             fixed: at a large font size the field is taller than that, and a fixed height cut it.
-             The font the text is drawn in: the phone's own, or a font file picked from the phone. -->
+        <!-- The font the text is drawn in: the phone's own, or a font file picked from the phone.
+             While a dot-matrix style is on, this row is not on the page (EditorActivity).
+             The rows with a dropdown, this one and the one for the orientation, wrap their content
+             and are at least as high as they were fixed: at a large font size the field is taller
+             than that, and a fixed height cut it. -->
         <LinearLayout
             android:id="@+id/font_layout"
             android:layout_width="match_parent"
@@ -271,13 +308,14 @@
                 app:hintTextAppearance="@style/App.hintTextAppearance"
                 android:hint="@string/font_label">
 
+                <!-- A font's name can be long: one too long for the field goes onto another line, which
+                     the row grows to hold. With one line allowed and an ellipsis, a name that did not
+                     fit still wrapped, and its second line was cut. -->
                 <com.google.android.material.textfield.MaterialAutoCompleteTextView
                     android:id="@+id/font_view"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:inputType="none"
-                    android:maxLines="1" />
+                    android:inputType="none" />
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 

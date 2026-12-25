@@ -24,6 +24,8 @@
     <string name="vertical">垂直捲動</string>
     <string name="force_scroll">強制捲動</string>
     <string name="preview">即時預覽</string>
+    <string name="style_label">樣式</string>
+    <string name="style_plain">純色</string>
     <string name="font_label">字型</string>
     <string name="font_default">預設</string>
     <string name="font_choose_file">選擇字型檔案…</string>

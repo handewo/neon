@@ -3,6 +3,7 @@ package com.github.handewo.neon
 import android.content.Intent
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
 import android.text.TextUtils
 import android.text.method.SingleLineTransformationMethod
@@ -19,7 +20,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.textview.MaterialTextView
 import kotlinx.coroutines.launch
 
 /**
@@ -34,6 +34,8 @@ class HistoryActivity : AppCompatActivity() {
     private lateinit var fonts: FontStore
     private lateinit var list: LinearLayout
     private lateinit var empty: View
+    /** The width of a dot on a row of a dot-matrix style, as wide as the dots of the display are on this screen. */
+    private val dotPitch: Int by lazy { DotMath.pitch(resources.displayMetrics.widthPixels) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -93,17 +95,26 @@ class HistoryActivity : AppCompatActivity() {
         }
         row.findViewById<View>(R.id.history_item_delete).setOnClickListener { confirmDeleting(entry) }
 
-        val text = row.findViewById<MaterialTextView>(R.id.history_item_text)
+        val text = row.findViewById<DotMatrixTextView>(R.id.history_item_text)
         val metrics = resources.displayMetrics
         val listTextSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, HistoryStyle.TEXT_SIZE_SP, metrics)
         val ownTextSize =
             TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, entry.fontSize.toFloat(), metrics)
         val lines = HistoryStyle.lines(entry)
+        // What the entry is drawn with: its own settings, or what its style fixes in their place.
+        val look = entry.look()
+        val screen = look.screen
         text.setTextSize(TypedValue.COMPLEX_UNIT_PX, listTextSize)
         // Each entry is drawn in its own font and style; a font whose file is gone is the phone's.
-        text.setTypeface(fonts.typeface(entry.font) ?: Typeface.DEFAULT, textStyle(entry.bold, entry.italic))
-        text.setTextColor(entry.fontColor)
-        text.setShadowLayer(HistoryStyle.glowRadius(entry, listTextSize, ownTextSize), 0f, 0f, entry.fontColor)
+        text.setTypeface(fonts.typeface(look.font) ?: Typeface.DEFAULT, textStyle(look.bold, look.italic))
+        text.setTextColor(look.fontColor)
+        // An entry in a dot-matrix style has no glow to show.
+        text.setShadowLayer(
+            if (screen == null) HistoryStyle.glowRadius(entry, listTextSize, ownTextSize) else 0f,
+            0f,
+            0f,
+            look.fontColor
+        )
         text.maxLines = lines
         text.ellipsize = TextUtils.TruncateAt.END
         // One long line, as on the display, where line breaks are shown as spaces.
@@ -111,7 +122,15 @@ class HistoryActivity : AppCompatActivity() {
         text.transformationMethod =
             if (lines == 1) SingleLineTransformationMethod.getInstance() else null
         text.text = entry.text
-        text.background = box(entry.bgColor)
+        if (screen == null) {
+            text.background = box(look.bgColor)
+        } else {
+            // An entry in a dot-matrix style is a small screen of it: the text is the dots of a
+            // grid that fills the box, which has square corners, as a screen has.
+            text.dots.pitch = dotPitch
+            text.dots.screen = screen
+            text.background = LayerDrawable(arrayOf(DotGridDrawable(screen, dotPitch), outline()))
+        }
         row.findViewById<TextView>(R.id.history_item_caption).text = caption(entry)
         return row
     }
@@ -126,11 +145,19 @@ class HistoryActivity : AppCompatActivity() {
         setStroke(dp(1f).toInt(), MaterialColors.getColor(window.decorView, com.google.android.material.R.attr.colorOutline))
     }
 
+    /** The same thin outline as [box] has, around a screen of a style that is there already. */
+    private fun outline() = GradientDrawable().apply {
+        setColor(0)
+        setStroke(dp(1f).toInt(), MaterialColors.getColor(window.decorView, com.google.android.material.R.attr.colorOutline))
+    }
+
     private fun dp(value: Float): Float = value * resources.displayMetrics.density
 
-    /** The settings a still row cannot show: font size, speed and the display settings. */
+    /** The settings a still row cannot show: font size, speed and the display settings, and the style of the screen. */
     private fun caption(entry: HistoryEntry): String {
         val parts = mutableListOf(getString(R.string.history_caption, entry.fontSize, entry.speed))
+        val style = DisplayStyle.fromId(entry.style)
+        if (style != DisplayStyle.PLAIN) parts += getString(style.nameRes)
         if (entry.verticalMode) parts += getString(R.string.history_caption_vertical)
         if (entry.forceScroll) parts += getString(R.string.history_caption_force_scroll)
         val orientationLabels = resources.getStringArray(R.array.orientation_options)

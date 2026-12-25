@@ -37,6 +37,8 @@ data class HistoryEntry(
     /** Whether the text was drawn bold, and whether italic: either, both or neither. */
     val bold: Boolean = false,
     val italic: Boolean = false,
+    /** The look the text was shown in, as [DisplayStyle] names it. */
+    val style: String = DisplayStyle.PLAIN.id,
     /**
      * Whether the user saved this configuration to keep it for good. It is shown at the top of
      * the history, and neither the history's limit nor clearing it takes it.
@@ -68,7 +70,8 @@ data class HistoryEntry(
             forceScroll == other.forceScroll &&
             font == other.font &&
             bold == other.bold &&
-            italic == other.italic
+            italic == other.italic &&
+            style == other.style
 }
 
 /** The editor's configuration of this entry. */
@@ -86,7 +89,8 @@ fun HistoryEntry.toStatus() = EditorStatus(
     forceScroll = forceScroll,
     font = font,
     bold = bold,
-    italic = italic
+    italic = italic,
+    style = style
 )
 
 /** The history's copy of an editor configuration. */
@@ -103,7 +107,8 @@ fun EditorStatus.toHistoryEntry() = HistoryEntry(
     forceScroll = forceScroll,
     font = font,
     bold = bold,
-    italic = italic
+    italic = italic,
+    style = style
 )
 
 @Dao

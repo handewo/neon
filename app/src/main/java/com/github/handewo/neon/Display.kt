@@ -20,12 +20,11 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.doOnLayout
-import com.google.android.material.textview.MaterialTextView
 
 class DisplayActivity : AppCompatActivity() {
     private lateinit var contentRoot: FrameLayout
     private lateinit var displayView: DisplayView
-    private lateinit var displayText: MaterialTextView
+    private lateinit var displayText: DotMatrixTextView
     private lateinit var displayConstraint: ConstraintLayout
     private lateinit var neonText: String
 
@@ -41,6 +40,8 @@ class DisplayActivity : AppCompatActivity() {
      * display and coming back included.
      */
     private var stoppedByTap = false
+    /** The width of a dot while a dot-matrix style is on, and 0 while the text is drawn plain. */
+    private var dotPitch = 0
 
     @SuppressLint("SourceLockedOrientationActivity")
     private fun setOrientation(o: Int) {
@@ -78,6 +79,8 @@ class DisplayActivity : AppCompatActivity() {
         val font = intent.getStringExtra("FONT_ID")
         val bold = intent.getBooleanExtra("BOLD", false)
         val italic = intent.getBooleanExtra("ITALIC", false)
+        // What the text is drawn with: the settings above, or what the style fixes in their place.
+        val look = DisplayStyle.fromId(intent.getStringExtra("STYLE")).lookOf(fontColor, bgColor, shadow, font, bold, italic)
         if (!verticalMode) {
             // One scrolling line cannot show line breaks.
             neonText = neonText.replace('\n', ' ')
@@ -92,14 +95,25 @@ class DisplayActivity : AppCompatActivity() {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
 
-        contentRoot.setBackgroundColor(bgColor)
+        val screen = look.screen
+        if (screen == null) {
+            contentRoot.setBackgroundColor(look.bgColor)
+        } else {
+            // The dots belong to the screen and stay where they are while the text moves over them.
+            // So the content root wears the grid, and the text view only puts its dots on it.
+            dotPitch = DotMath.pitch(resources.displayMetrics.widthPixels)
+            contentRoot.background = DotGridDrawable(screen, dotPitch)
+            displayText.dots.screen = screen
+            displayText.dots.pitch = dotPitch
+            displayText.dots.gridOwner = contentRoot
+        }
         // The font and its style have to be set before the text is laid out, which measures
         // its width.
-        displayText.setTypeface(FontStore(this).typeface(font) ?: Typeface.DEFAULT, textStyle(bold, italic))
+        displayText.setTypeface(FontStore(this).typeface(look.font) ?: Typeface.DEFAULT, textStyle(look.bold, look.italic))
         displayText.text = neonText
         displayText.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSize.toFloat())
-        displayText.setTextColor(fontColor)
-        displayText.setShadowLayer(shadow, 0f, 0f, fontColor)
+        displayText.setTextColor(look.fontColor)
+        displayText.setShadowLayer(look.shadow, 0f, 0f, look.fontColor)
 
         if (verticalMode) {
             displayText.maxLines = Int.MAX_VALUE
@@ -109,6 +123,15 @@ class DisplayActivity : AppCompatActivity() {
             displayText.maxLines = 1
             displayText.ellipsize = null
             displayText.setHorizontallyScrolling(true)
+        }
+        if (dotPitch > 0) {
+            // A dot is drawn whole or not at all (DotMatrixDrawing), and a view is drawn nowhere
+            // but inside its box. So the box is a dot wider than the text on every side that is
+            // not an edge of the screen, or the dots at the ends of the text would be lost. The
+            // scroll starts and ends a dot further out for it in the horizontal mode, and the
+            // view is that much taller in the vertical mode, where the text keeps its place.
+            if (verticalMode) displayText.setPadding(0, dotPitch, 0, dotPitch)
+            else displayText.setPadding(dotPitch, dotPitch, dotPitch, dotPitch)
         }
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -211,7 +234,7 @@ class DisplayActivity : AppCompatActivity() {
             displayConstraint.requestLayout()
 
             displayText.layoutParams.width = availableWidth
-            displayText.layoutParams.height = textHeight.toInt()
+            displayText.layoutParams.height = textHeight.toInt() + displayText.paddingTop + displayText.paddingBottom
             // A constraint layout honors a new size only for a child that asks to be laid out.
             // Without this the text view stays as high as the band, and only its first lines are
             // ever drawn.
@@ -243,11 +266,12 @@ class DisplayActivity : AppCompatActivity() {
             // line's view, and with it the band, is at least as wide as the screen.
             displayText.minWidth = availableWidth
             displayText.requestLayout()
+            val inset = displayText.paddingLeft.toFloat()
             ObjectAnimator.ofFloat(
                 displayText,
                 "translationX",
-                availableWidth.toFloat(),
-                -textWidth
+                availableWidth.toFloat() - inset,
+                -textWidth - inset
             )
         }
 

@@ -15,7 +15,8 @@ enum class EditorField {
     PREVIEW,
     FONT,
     BOLD,
-    ITALIC
+    ITALIC,
+    STYLE
 }
 
 /**

@@ -234,7 +234,8 @@ object BackupFile {
         "force_scroll" to forceScroll,
         "font" to font,
         "bold" to bold,
-        "italic" to italic
+        "italic" to italic,
+        "style" to style
     ) + if (withPreview) listOf("live_preview" to preview) else emptyList()
 
     /** The editor's settings, indented two spaces. */
@@ -474,6 +475,7 @@ object BackupFile {
             font = font("font"),
             bold = flag("bold", false),
             italic = flag("italic", false),
+            style = style("style"),
             preview = flag("live_preview", true)
         )
 
@@ -492,6 +494,7 @@ object BackupFile {
             font = font("font"),
             bold = flag("bold", false),
             italic = flag("italic", false),
+            style = style("style"),
             saved = flag("saved", false),
             shownAt = 0L
         )
@@ -553,6 +556,16 @@ object BackupFile {
                 is Number -> whole(key, 0, (ORIENTATIONS.lastIndex).toLong(), 0).toInt()
                 else -> invalid(key)
             }
+        }
+
+        /**
+         * The style, as the file names it. A style this version does not know is refused rather than
+         * read as Plain, as an unknown orientation word is: nothing is imported other than it was
+         * written, and a newer version's style kept as Plain would be lost.
+         */
+        private fun style(key: String): String {
+            val value = map[key] ?: return DisplayStyle.PLAIN.id
+            return (value as? String)?.takeIf { word -> DisplayStyle.entries.any { it.id == word } } ?: invalid(key)
         }
 
         private fun invalid(key: String): Nothing = throw NotABackup(Problem.INVALID, "$where.$key")

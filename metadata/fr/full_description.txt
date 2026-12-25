@@ -7,6 +7,7 @@ Fonctionnalités :
 <li>Personnalisez la couleur du texte et de l'arrière-plan, ainsi que la vitesse de défilement.</li>
 <li>Ajustez la lueur du texte.</li>
 <li>Mettez le texte en gras ou en italique.</li>
+<li>Affichez le texte en points d'un écran à matrice de points, avec un style tout prêt comme celui de la Game Boy Pocket.</li>
 <li>Choisissez votre propre fichier de police (TTF ou OTF).</li>
 <li>Défilement horizontal ou vertical, avec plusieurs lignes en mode vertical.</li>
 <li>Voyez le texte défiler pendant que vous ajustez les réglages, ou désactivez l'option « Aperçu en direct » pour saisir un long texte à une taille confortable.</li>

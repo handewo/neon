@@ -24,6 +24,8 @@
     <string name="vertical">縦スクロール</string>
     <string name="force_scroll">強制スクロール</string>
     <string name="preview">ライブプレビュー</string>
+    <string name="style_label">スタイル</string>
+    <string name="style_plain">通常</string>
     <string name="font_label">フォント</string>
     <string name="font_default">デフォルト</string>
     <string name="font_choose_file">フォントファイルを選択…</string>

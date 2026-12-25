@@ -12,7 +12,8 @@
         android:layout_width="wrap_content"
         android:layout_height="match_parent">
 
-        <com.google.android.material.textview.MaterialTextView
+        <!-- The TextView it was, which also draws as the dots of a dot-matrix style (DotMatrixTextView). -->
+        <com.github.handewo.neon.DotMatrixTextView
             android:id="@+id/display_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
