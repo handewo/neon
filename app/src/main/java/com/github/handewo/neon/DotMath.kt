@@ -34,8 +34,12 @@ object DotMath {
     /**
      * How many dots a line of text needs at least to be read, when it is shown as dots. A row of
      * the history has a text small beside the dots of the screen, and takes smaller ones for it.
+     *
+     * Ten were not enough: on a phone the owner could not tell what text an entry of the Pocket
+     * had. At eighteen the small letters are seven or eight dots high, and can be told apart. More
+     * makes the dots so fine that the strokes grow thin.
      */
-    const val DOTS_PER_LINE = 10
+    const val DOTS_PER_LINE = 18
 
     /**
      * The width of one dot, in whole pixels, at the size [level] of the dot on a screen of

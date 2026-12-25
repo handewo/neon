@@ -54,15 +54,25 @@ class DotMathTest {
 
     @Test
     fun aSmallTextIsShownInDotsItCanBeReadIn() {
-        // The screen's dots where they leave a line of the text ten of them high.
-        assertEquals(7, DotMath.pitchForText(textHeight = 77, pitch = 7))
-        assertEquals(5, DotMath.pitchForText(textHeight = 56, pitch = 5))
+        // The screen's dots where they leave a line of the text eighteen of them high.
+        assertEquals(4, DotMath.pitchForText(textHeight = 77, pitch = 4))
+        assertEquals(3, DotMath.pitchForText(textHeight = 56, pitch = 3))
         // Coarser ones than that cannot show the text: the line gets smaller dots.
-        assertEquals(7, DotMath.pitchForText(textHeight = 77, pitch = 14))
-        assertEquals(5, DotMath.pitchForText(textHeight = 56, pitch = 9))
-        assertEquals(3, DotMath.pitchForText(textHeight = 30, pitch = 9))
+        assertEquals(4, DotMath.pitchForText(textHeight = 77, pitch = 14))
+        assertEquals(3, DotMath.pitchForText(textHeight = 56, pitch = 9))
+        assertEquals(2, DotMath.pitchForText(textHeight = 30, pitch = 9))
         // Never narrower than two pixels, whatever the text.
         assertEquals(2, DotMath.pitchForText(textHeight = 5, pitch = 14))
+    }
+
+    @Test
+    fun aLineOfTheHistoryTextHasEnoughDotsToBeRead() {
+        // A line of 24 sp text is 56 to 84 pixels on the phones there are, and has sixteen dots to
+        // it at the least, where the dots are rounded to whole pixels.
+        for (lineHeight in 56..84) {
+            val pitch = DotMath.pitchForText(lineHeight, 99)
+            assertTrue("$lineHeight px give $pitch px dots, ${lineHeight / pitch} to a line", lineHeight / pitch >= 16)
+        }
     }
 
     @Test

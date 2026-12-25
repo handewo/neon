@@ -127,7 +127,8 @@ class HistoryActivity : AppCompatActivity() {
         } else {
             // An entry in a dot-matrix style is a small screen of it: the text is the dots of a
             // grid that fills the box, which has square corners, as a screen has. The text is small
-            // here, so the dots are the display's only where ten of them cover a line of it.
+            // here, so the dots are the display's only where eighteen of them cover a line of it:
+            // fewer, and the text cannot be read.
             val pitch = DotMath.pitchForText(text.lineHeight, dotPitch(entry.pixelSize))
             text.dots.pitch = pitch
             text.dots.screen = screen
