@@ -44,6 +44,9 @@ import java.text.NumberFormat
 /** How far the text field's frame stands from the page's edges, as the other fields do. */
 private const val BOX_MARGIN_DP = 13
 
+/** What two buttons of one row have between them, as Font color and Background have (`activity_editor.xml`). */
+private const val INNER_MARGIN_DP = 5
+
 /** The space above the text field's frame, so that its label does not touch the app bar. */
 private const val BOX_TOP_MARGIN_DP = 8
 
@@ -201,6 +204,8 @@ class EditorActivity : AppCompatActivity() {
             0f,
             look.fontColor
         )
+        // Where the screen lights its dots in the user's font color, they take a new one.
+        look.screen?.let { screen -> editText?.dots?.let { it.screen = screen } }
     }
 
     /**
@@ -268,14 +273,30 @@ class EditorActivity : AppCompatActivity() {
      */
     private fun showRowsTheStyleLeaves() {
         val fixed = style.fixes
-        fun row(id: Int, vararg settings: EditorField) {
-            findViewById<View>(id).visibility =
-                if (settings.any { it in fixed }) View.GONE else View.VISIBLE
+        /** Takes a view off the page where the style fixes any of [settings], and says whether it did. */
+        fun gone(id: Int, vararg settings: EditorField): Boolean {
+            val isGone = settings.any { it in fixed }
+            findViewById<View>(id).visibility = if (isGone) View.GONE else View.VISIBLE
+            return isGone
         }
-        row(R.id.scrolling_shadow, EditorField.SHADOW)
-        row(R.id.color_button, EditorField.FONT_COLOR, EditorField.BG_COLOR)
-        row(R.id.text_style_buttons, EditorField.BOLD, EditorField.ITALIC)
-        row(R.id.font_layout, EditorField.FONT)
+        gone(R.id.scrolling_shadow, EditorField.SHADOW)
+        // The colors: each button by its own setting, and the row where both are the style's. The
+        // LED message board fixes the background and leaves the font color, which lights its LEDs.
+        val noFontColor = gone(R.id.font_color_button, EditorField.FONT_COLOR)
+        val noBackground = gone(R.id.background_color_button, EditorField.BG_COLOR)
+        findViewById<View>(R.id.color_button).visibility =
+            if (noFontColor && noBackground) View.GONE else View.VISIBLE
+        // A button alone in the row reaches the edge that the other one left: as wide as the fields.
+        val fontColor = findViewById<View>(R.id.font_color_button)
+        val params = fontColor.layoutParams as ViewGroup.MarginLayoutParams
+        val margin = if (noBackground) 0 else dp(INNER_MARGIN_DP)
+        if (params.marginEnd != margin) {
+            params.marginEnd = margin
+            // The layout hears of it only when the parameters are handed back.
+            fontColor.layoutParams = params
+        }
+        gone(R.id.text_style_buttons, EditorField.BOLD, EditorField.ITALIC)
+        gone(R.id.font_layout, EditorField.FONT)
         findViewById<View>(R.id.pixel_size_layout).visibility =
             if (style.screen == null) View.GONE else View.VISIBLE
     }
@@ -414,10 +435,11 @@ class EditorActivity : AppCompatActivity() {
         editText?.setPadding(fieldPaddingLeft, fieldPaddingTop, fieldPaddingRight, fieldPaddingBottom)
     }
 
+    private fun dp(value: Int) =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
+
     /** How far the box's frame stands from the page's edges, and from what is above it, in dp. */
     private fun setBoxMargins(sides: Int, top: Int) {
-        fun dp(value: Int) =
-            TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics).toInt()
         textLayout.layoutParams = (textLayout.layoutParams as ViewGroup.MarginLayoutParams).apply {
             marginStart = dp(sides)
             marginEnd = dp(sides)

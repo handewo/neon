@@ -7,7 +7,7 @@ Features:
 <li>Customize color of font and background, and the scrolling speed.</li>
 <li>Adjust the glow of the text.</li>
 <li>Make the text bold or italic.</li>
-<li>Show the text as the dots of a dot-matrix screen, with a ready-made style like the Game Boy Pocket's.</li>
+<li>Show the text as the dots of a ready-made screen: the Game Boy Pocket's, or an LED message board in a color of your choice.</li>
 <li>Choose your own font file (TTF or OTF).</li>
 <li>Scroll horizontally or vertically, with multi-line text in vertical mode.</li>
 <li>See the text scroll live while you adjust the settings, or turn "Live preview" off to type a long text at a comfortable size.</li>

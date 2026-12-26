@@ -135,8 +135,11 @@ class DisplayActivity : AppCompatActivity() {
             // not an edge of the screen, or the dots at the ends of the text would be lost. The
             // scroll starts and ends a dot further out for it in the horizontal mode, and the
             // view is that much taller in the vertical mode, where the text keeps its place.
-            if (verticalMode) displayText.setPadding(0, dotPitch, 0, dotPitch)
-            else displayText.setPadding(dotPitch, dotPitch, dotPitch, dotPitch)
+            // Where the lit dots bloom it is two dots, so that the halo is not cut off at the ends
+            // of the text.
+            val margin = if (screen?.glow == true) 2 * dotPitch else dotPitch
+            if (verticalMode) displayText.setPadding(0, margin, 0, margin)
+            else displayText.setPadding(margin, margin, margin, margin)
         }
 
         WindowCompat.setDecorFitsSystemWindows(window, false)

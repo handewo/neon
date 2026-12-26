@@ -5,6 +5,15 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
+/** How the dots of a dot-matrix screen are drawn. */
+enum class DotShape {
+    /** A square that fills the dot, parted from its neighbors by the screen's lines. */
+    SQUARE,
+
+    /** A round LED in the middle of the dot, with the face of the screen around it. */
+    ROUND
+}
+
 /** The arithmetic of a dot-matrix screen. It is pure, so that it is unit-tested on the host. */
 object DotMath {
 
@@ -89,4 +98,66 @@ object DotMath {
 
     /** What is nearer to a whole number than this is taken for one. */
     private const val NEARLY = 0.0001f
+
+    /**
+     * Below this width, in pixels, a round LED is too small to be drawn as one: at 5 pixels it is
+     * a dot 3 pixels wide with antialiased edges, which blurs the text. Such dots are drawn as
+     * squares, parted by lines in the color of the face. The rows of the history always have
+     * them, as their dots are 2 to 4 pixels wide.
+     */
+    const val LED_ROUND_FROM = 6
+
+    /** How the dots of [screen] are drawn where a dot is [pitch] pixels wide. */
+    fun shapeFor(screen: DotScreen, pitch: Int): DotShape =
+        if (screen.led != null && pitch >= LED_ROUND_FROM) DotShape.ROUND else DotShape.SQUARE
+
+    /** The share of a dot that is left around a round LED, as the face between the LEDs. */
+    private const val LED_GAP_SHARE = 0.2f
+
+    /** What is left around a round LED at the very least, in pixels. */
+    private const val LED_GAP = 2
+
+    /**
+     * The width of a round LED in a dot [pitch] pixels wide. A fifth of the dot is left around it,
+     * and never less than 2 pixels: 9 pixels give a LED 7 wide, 12 give 10, 16 give 13 and 20
+     * give 16.
+     */
+    fun ledDiameter(pitch: Int): Int =
+        pitch - max(LED_GAP, floor(pitch * LED_GAP_SHARE + 0.5f).toInt())
+
+    /**
+     * How strong the halo of a lit LED is at most, as a share of its color: what the face of the
+     * screen takes of it right at the LED.
+     */
+    const val HALO_STRENGTH = 0.45f
+
+    /** What a lit dot's neighbors take of its light: the four beside it, and the four at its corners. */
+    private const val HALO_SIDE = 0.35f
+    private const val HALO_CORNER = 0.12f
+
+    /**
+     * The halo of the lit dots of a picture that is [columns] by [rows] dots, [lit] holding 1 for
+     * a dot that is on and 0 for one that is off: for each dot, how much of the LEDs' color lies
+     * on it, from 0 to [HALO_STRENGTH]. A dot that is on is fully lit. One beside a single lit dot
+     * takes [HALO_SIDE] of it and one at its corner [HALO_CORNER]; beside a line of lit dots the
+     * light adds up to the full strength and no further. A dot two away from any lit one has none.
+     */
+    fun halo(lit: IntArray, columns: Int, rows: Int): FloatArray = FloatArray(columns * rows) { index ->
+        val i = index % columns
+        val j = index / columns
+        var light = 0f
+        for (dj in -1..1) {
+            for (di in -1..1) {
+                val weight = when {
+                    di == 0 && dj == 0 -> 1f
+                    di == 0 || dj == 0 -> HALO_SIDE
+                    else -> HALO_CORNER
+                }
+                val x = i + di
+                val y = j + dj
+                if (x in 0 until columns && y in 0 until rows && lit[y * columns + x] != 0) light += weight
+            }
+        }
+        min(1f, light) * HALO_STRENGTH
+    }
 }

@@ -3,14 +3,23 @@ package com.github.handewo.neon
 import androidx.annotation.StringRes
 
 /**
- * The screen of a dot-matrix style: the colors the text is drawn in, whatever the user's own are.
+ * The screen of a dot-matrix style: what its dots are drawn with, whatever the user's own colors are.
  *
- * @property background the lit screen, between the dots
- * @property dots a dot that is on
- * @property gaps the thin lines between the dots, over the whole screen and over lit dots alike.
- * A shade lighter than the screen is what parts the dots without darkening the screen
+ * @property background the face of the screen, between the dots
+ * @property dots a dot that is on, or null where the user's font color lights it
+ * @property gaps the thin lines between square dots, over the whole screen and over lit dots alike.
+ * A shade lighter than the screen is what parts the dots without darkening the screen. Null where
+ * the screen has none.
+ * @property led a round LED that is off, where the screen has such LEDs. Null where the dots are squares.
+ * @property glow whether lit dots have a halo, as LEDs that bloom do
  */
-data class DotScreen(val background: Int, val dots: Int, val gaps: Int)
+data class DotScreen(
+    val background: Int,
+    val dots: Int?,
+    val gaps: Int? = null,
+    val led: Int? = null,
+    val glow: Boolean = false
+)
 
 /**
  * What the text is drawn with: the user's settings, or what a style puts in the place of those it
@@ -32,7 +41,8 @@ data class Look(
 
 /**
  * A look the text can be shown in. [PLAIN] is the user's own: every color, the glow, the font and
- * its style are the settings'. Another style has a screen of its own and fixes those settings.
+ * its style are the settings'. Another style has a screen of its own and fixes those settings, all
+ * but the font color where the screen's LEDs are lit in it.
  *
  * The id is the word the database, the Intent and a backup hold. It is kept as a string there, so
  * that a style a newer version wrote is read as [PLAIN] here and never crashes.
@@ -50,22 +60,39 @@ enum class DisplayStyle(val id: String, @StringRes val nameRes: Int, val screen:
         "game_boy_pocket",
         R.string.style_game_boy_pocket,
         DotScreen(background = 0xFFC4CFA1.toInt(), dots = 0xFF1F1F1F.toInt(), gaps = 0xFFDDE3C9.toInt())
+    ),
+
+    /**
+     * An LED message board, as the panels above a shop are: round LEDs on a black face, dim where
+     * they are off. The face is the board's; a lit LED is the user's font color, and it blooms.
+     */
+    LED_MESSAGE_BOARD(
+        "led_message_board",
+        R.string.style_led_message_board,
+        DotScreen(background = 0xFF0A0C0F.toInt(), dots = null, gaps = null, led = 0xFF3C4249.toInt(), glow = true)
     );
 
-    /** The settings this style fixes: none where the text is the user's own, and all the screen decides. */
+    /**
+     * The settings this style fixes: none where the text is the user's own, and all the screen
+     * decides, but the font color where the screen leaves the color of its lit dots to the user.
+     */
     val fixes: Set<EditorField>
-        get() = if (screen == null) emptySet() else FIXED
+        get() = when {
+            screen == null -> emptySet()
+            screen.dots == null -> FIXED - EditorField.FONT_COLOR
+            else -> FIXED
+        }
 
     /**
      * What the text is drawn with in this style. The user's own settings stay stored as they are,
-     * and are back when Plain is chosen again.
+     * and are back when Plain is chosen again. Where a screen's dots are lit in the user's font
+     * color, the screen of the look says so: its dots have that color.
      */
-    fun lookOf(fontColor: Int, bgColor: Int, shadow: Float, font: String?, bold: Boolean, italic: Boolean): Look =
-        if (screen == null) {
-            Look(fontColor, bgColor, shadow, bold, italic, font, null)
-        } else {
-            Look(screen.dots, screen.background, 0f, false, false, null, screen)
-        }
+    fun lookOf(fontColor: Int, bgColor: Int, shadow: Float, font: String?, bold: Boolean, italic: Boolean): Look {
+        val screen = screen ?: return Look(fontColor, bgColor, shadow, bold, italic, font, null)
+        val lit = screen.dots ?: fontColor
+        return Look(lit, screen.background, 0f, false, false, null, screen.copy(dots = lit))
+    }
 
     companion object {
         /** What a screen decides: the colors, the glow, the font and its style. */

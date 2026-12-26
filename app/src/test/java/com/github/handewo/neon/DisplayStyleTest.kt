@@ -2,6 +2,7 @@ package com.github.handewo.neon
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -28,6 +29,7 @@ class DisplayStyleTest {
     fun anIdNamesItsStyleAndAnythingElseIsPlain() {
         assertEquals(DisplayStyle.PLAIN, DisplayStyle.fromId("plain"))
         assertEquals(DisplayStyle.GAME_BOY_POCKET, DisplayStyle.fromId("game_boy_pocket"))
+        assertEquals(DisplayStyle.LED_MESSAGE_BOARD, DisplayStyle.fromId("led_message_board"))
         assertEquals(DisplayStyle.PLAIN, DisplayStyle.fromId(null))
         assertEquals(DisplayStyle.PLAIN, DisplayStyle.fromId(""))
         // A style a newer version wrote is no crash: it reads as Plain.
@@ -111,9 +113,48 @@ class DisplayStyleTest {
         assertEquals(0xFF1F1F1F.toInt(), screen.dots)
         // The lines between the dots are lighter than the screen, in every color.
         assertEquals(0xFFDDE3C9.toInt(), screen.gaps)
+        val lines = requireNotNull(screen.gaps)
         for (shift in listOf(0, 8, 16)) {
-            assertTrue("channel $shift", screen.gaps shr shift and 0xFF > screen.background shr shift and 0xFF)
+            assertTrue("channel $shift", lines shr shift and 0xFF > screen.background shr shift and 0xFF)
         }
+        // Its dots are squares, and they do not bloom.
+        assertNull(screen.led)
+        assertFalse(screen.glow)
+    }
+
+    @Test
+    fun theLedMessageBoardLightsItsLedsInTheUsersFontColor() {
+        val board = status.copy(style = "led_message_board")
+        val screen = requireNotNull(DisplayStyle.LED_MESSAGE_BOARD.screen)
+
+        // The face is the board's, and a lit LED has no color of the screen's own.
+        assertNull(screen.dots)
+        assertNull(screen.gaps)
+        assertNotNull(screen.led)
+        assertTrue(screen.glow)
+        val look = board.look()
+        assertEquals(status.fontColor, look.fontColor)
+        assertEquals(screen.background, look.bgColor)
+        assertEquals(0f, look.shadow, 0f)
+        assertNull(look.font)
+        assertFalse(look.bold)
+        assertFalse(look.italic)
+        // The screen the dots are drawn with is the board's, lit in the font color.
+        assertEquals(screen.copy(dots = status.fontColor), look.screen)
+
+        // Another font color lights the board otherwise, and nothing stored changes.
+        val green = board.copy(fontColor = 0xFF67C23A.toInt()).look()
+        assertEquals(0xFF67C23A.toInt(), green.fontColor)
+        assertEquals(green.fontColor, green.screen?.dots)
+        assertEquals(status.fontColor, board.fontColor)
+        assertEquals(status.bgColor, board.bgColor)
+        assertEquals(status.look(), board.copy(style = "plain").look())
+    }
+
+    @Test
+    fun theLedMessageBoardFixesWhatThePocketDoesButTheFontColor() {
+        assertEquals(DisplayStyle.GAME_BOY_POCKET.fixes - EditorField.FONT_COLOR, DisplayStyle.LED_MESSAGE_BOARD.fixes)
+        assertEquals(DisplayStyle.GAME_BOY_POCKET.fixes, DisplayStyle.GAME_BOY_POCKET.fixes)
     }
 
     @Test
@@ -123,5 +164,9 @@ class DisplayStyleTest {
         val pocket = status.copy(style = "game_boy_pocket")
         assertEquals(pocket.look(), pocket.toHistoryEntry().look())
         assertEquals("game_boy_pocket", pocket.toHistoryEntry().style)
+
+        val board = status.copy(style = "led_message_board")
+        assertEquals(board.look(), board.toHistoryEntry().look())
+        assertEquals("led_message_board", board.toHistoryEntry().style)
     }
 }

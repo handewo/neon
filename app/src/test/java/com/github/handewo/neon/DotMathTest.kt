@@ -141,6 +141,71 @@ class DotMathTest {
     }
 
     @Test
+    fun ledsAreRoundOnlyWhereTheyAreWideEnough() {
+        val board = requireNotNull(DisplayStyle.LED_MESSAGE_BOARD.screen)
+        val pocket = requireNotNull(DisplayStyle.GAME_BOY_POCKET.screen)
+        // From 6 pixels on, a LED is drawn round; below that it is a square, as the rows of the
+        // history have it, whose dots are 2 to 4 pixels wide.
+        assertEquals(DotShape.ROUND, DotMath.shapeFor(board, 6))
+        assertEquals(DotShape.ROUND, DotMath.shapeFor(board, 9))
+        assertEquals(DotShape.ROUND, DotMath.shapeFor(board, 20))
+        assertEquals(DotShape.SQUARE, DotMath.shapeFor(board, 5))
+        assertEquals(DotShape.SQUARE, DotMath.shapeFor(board, 2))
+        // The Pocket's dots are squares at every width.
+        for (pitch in listOf(2, 5, 9, 20)) assertEquals(DotShape.SQUARE, DotMath.shapeFor(pocket, pitch))
+    }
+
+    @Test
+    fun aRoundLedLeavesAFifthOfItsDotAroundIt() {
+        // 9, 12, 16 and 20 pixels are the four sizes on a screen of 2 pixels to the dp.
+        assertEquals(listOf(7, 10, 13, 16), listOf(9, 12, 16, 20).map { DotMath.ledDiameter(it) })
+        // The least around a LED is 2 pixels, at the narrowest dots that are round.
+        assertEquals(4, DotMath.ledDiameter(6))
+        assertEquals(5, DotMath.ledDiameter(7))
+        for (pitch in DotMath.LED_ROUND_FROM..40) {
+            val led = DotMath.ledDiameter(pitch)
+            assertTrue("$pitch leaves ${pitch - led}", pitch - led >= 2)
+            assertTrue("$pitch gives $led", led < pitch)
+        }
+    }
+
+    @Test
+    fun theHaloOfLitLeds() {
+        val strength = DotMath.HALO_STRENGTH
+        fun one(x: Int, y: Int) = IntArray(9 * 7).also { it[y * 9 + x] = 1 }
+        fun at(halo: FloatArray, x: Int, y: Int) = halo[y * 9 + x]
+
+        // A single lit LED: it is fully lit, the dots beside it take a share of it and the ones at
+        // its corners less, and every dot that is not next to it has nothing.
+        val halo = DotMath.halo(one(4, 3), 9, 7)
+        assertEquals(strength, at(halo, 4, 3), 1e-6f)
+        for ((x, y) in listOf(3 to 3, 5 to 3, 4 to 2, 4 to 4)) assertEquals(0.35f * strength, at(halo, x, y), 1e-6f)
+        for ((x, y) in listOf(3 to 2, 5 to 2, 3 to 4, 5 to 4)) assertEquals(0.12f * strength, at(halo, x, y), 1e-6f)
+        for (x in 0 until 9) for (y in 0 until 7) {
+            val nextToIt = Math.abs(x - 4) <= 1 && Math.abs(y - 3) <= 1
+            if (!nextToIt) assertEquals("nothing at $x, $y", 0f, at(halo, x, y), 1e-6f)
+        }
+
+        // A line of lit LEDs: a dot beside it takes the light of three of them, the one next to it
+        // and the two at its corners, and a dot beyond the end of the line only of the one there.
+        val stem = IntArray(9 * 7).also { field -> for (y in 2..4) field[y * 9 + 4] = 1 }
+        val beside = DotMath.halo(stem, 9, 7)
+        assertEquals(strength, at(beside, 4, 3), 1e-6f)
+        assertEquals((0.12f + 0.35f + 0.12f) * strength, at(beside, 3, 3), 1e-6f)
+        assertEquals(0.35f * strength, at(beside, 4, 1), 1e-6f)
+        assertEquals(0.12f * strength, at(beside, 3, 1), 1e-6f)
+        assertEquals(0f, at(beside, 2, 3), 1e-6f)
+
+        // Nothing lit, no halo. And the halo is never more than the strength, not even on a dot that
+        // is off with every dot around it on.
+        assertTrue(DotMath.halo(IntArray(9 * 7), 9, 7).all { it == 0f })
+        val all = DotMath.halo(IntArray(9 * 7) { 1 }, 9, 7)
+        assertTrue(all.all { it == strength })
+        val hole = IntArray(9 * 7) { 1 }.also { it[3 * 9 + 4] = 0 }
+        assertEquals(strength, DotMath.halo(hole, 9, 7)[3 * 9 + 4], 1e-6f)
+    }
+
+    @Test
     fun everyDotInsideLiesWholeInAViewAndNoOtherDoes() {
         // A hair: nearer than this to the edge of the view, an edge of a dot is taken for the
         // view's own, so that a rounding of the arithmetic does not take a whole dot for a cut one.
