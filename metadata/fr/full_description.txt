@@ -13,6 +13,7 @@ Fonctionnalités :
 <li>Voyez le texte défiler pendant que vous ajustez les réglages, ou désactivez l'option « Aperçu en direct » pour saisir un long texte à une taille confortable.</li>
 <li>Arrêtez le texte d'un simple toucher sur l'écran, et relancez-le d'un autre.</li>
 <li>Un texte qui tient dans l'écran reste immobile, ou défile quand même avec « Forcer le défilement ».</li>
+<li>Faites défiler dans l'autre sens avec « Inverser le sens » : une ligne entre par la gauche, un texte vertical par le haut.</li>
 <li>Retrouvez l'historique des 100 derniers textes affichés, avec leur style, et affichez à nouveau celui que vous voulez.</li>
 <li>Enregistrez les configurations que vous voulez garder, avec Enregistrer dans l'éditeur ou avec l'étoile d'une entrée de l'historique. Les entrées enregistrées restent en haut de l'historique.</li>
 <li>Exportez et importez vos paramètres et votre historique dans un fichier YAML, avec vos propres polices si vous le souhaitez.</li>

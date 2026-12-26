@@ -25,6 +25,7 @@
     <string name="reverse_landscape">Paysage inversé</string>
     <string name="vertical">Défilement vertical</string>
     <string name="force_scroll">Forcer le défilement</string>
+    <string name="reverse">Inverser le sens</string>
     <string name="preview">Aperçu en direct</string>
     <string name="style_label">Style</string>
     <string name="style_plain">Simple</string>
@@ -97,5 +98,6 @@
     <string name="history_caption">%1$d sp · vitesse %2$d</string>
     <string name="history_caption_cutout">encoche</string>
     <string name="history_caption_force_scroll">défilement forcé</string>
+    <string name="history_caption_reverse">sens inverse</string>
     <string name="history_caption_vertical">vertical</string>
 </resources>

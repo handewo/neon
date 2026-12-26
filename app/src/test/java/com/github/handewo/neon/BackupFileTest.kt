@@ -74,6 +74,7 @@ class BackupFileTest {
             orientation = 3,
             verticalMode = true,
             forceScroll = true,
+            reverse = true,
             font = fontId,
             bold = true,
             italic = true,
@@ -86,7 +87,7 @@ class BackupFileTest {
                 text = "Quote \" backslash \\ hash # colon: dash - question? at @ tick `",
                 bold = true
             ),
-            settings.toHistoryEntry().copy(text = "你好 🎉", verticalMode = true, font = fontId, saved = true),
+            settings.toHistoryEntry().copy(text = "你好 🎉", verticalMode = true, reverse = true, font = fontId, saved = true),
             settings.toHistoryEntry().copy(text = "true", italic = true, style = "game_boy_pocket", pixelSize = 2),
             settings.toHistoryEntry().copy(text = "  12:30  ", speed = 5L, shadow = 0f, orientation = 4)
         )
@@ -114,7 +115,7 @@ class BackupFileTest {
             "app: \"Neon\"", "format: 1", "settings:",
             "  text: \"Hello\"", "  font_size: 100", "  font_color: \"#F56C6C\"", "  background_color: \"#686DE0\"",
             "  speed: 200", "  shadow: 17.0", "  orientation: \"no\"", "  cutout: false", "  vertical: false",
-            "  force_scroll: false", "  font: null", "  bold: false", "  italic: false", "  style: \"plain\"", "  pixel_size: 1", "  live_preview: true",
+            "  force_scroll: false", "  reverse: false", "  font: null", "  bold: false", "  italic: false", "  style: \"plain\"", "  pixel_size: 1", "  live_preview: true",
             "history:", "- text: \"Welcome\""
         )
         // The first line is the one that says what the file is.
@@ -203,6 +204,7 @@ class BackupFileTest {
             "fonts: 5" to "fonts",
             "history:\n  - \"a sentence\"" to "history[0]",
             "history:\n  - text: \"a\"\n    bold: 1" to "history[0].bold",
+            "history:\n  - text: \"a\"\n    reverse: 1" to "history[0].reverse",
             "history:\n  - text: \"a\"\n    saved: 1" to "history[0].saved",
             "history:\n  - text: \"a\"\n    style: retro" to "history[0].style",
             "history:\n  - text: \"a\"\n    style: 5" to "history[0].style",
@@ -230,7 +232,7 @@ class BackupFileTest {
             "shadow: soft", "shadow: -1", "shadow: .inf", "shadow: .nan",
             "font_color: \"#12\"", "font_color: red", "font_color: 0",
             "background_color: [1, 2]",
-            "cutout: maybe", "vertical: 1", "force_scroll: \"on\"", "bold: nullish", "live_preview: 0",
+            "cutout: maybe", "vertical: 1", "force_scroll: \"on\"", "reverse: \"on\"", "bold: nullish", "live_preview: 0",
             "font: abc", "font: 12",
             // A style this version does not know is refused, not read as Plain.
             "style: retro", "style: 5", "style: true",

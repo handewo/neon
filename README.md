@@ -21,6 +21,7 @@ Or download the latest APK from the [Releases Section](https://github.com/handew
 * Watch the text box scroll live while you change the settings, or turn "Live preview" off to type a long text at a comfortable size.
 * Tap the display to stop the text, and tap again to let it go on.
 * Text that fits stands still, or scrolls anyway with "Force scroll".
+* Scroll the other way with "Reverse direction": a line comes in from the left, and a vertical text from the top.
 * Keep a history of the last 100 texts you put on display, with their style, and bring any of them back.
 * Save the configurations you want to keep for good, with Save on the editor or with the star on an entry of the history. Saved entries stay at the top of the history.
 * Export and import your settings and history as a YAML file, with your own font files if you want them.

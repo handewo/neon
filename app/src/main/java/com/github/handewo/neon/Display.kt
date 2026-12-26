@@ -32,6 +32,8 @@ class DisplayActivity : AppCompatActivity() {
     private var verticalMode = false
     /** Whether the text walks even where it would fit, as the editor's "Force scroll" asks. */
     private var forceScroll = false
+    /** Whether the text walks the other way: in from the left, or down from the top. */
+    private var reverse = false
     private var animationStarted = false
     /** The infinite scroll animation. It never ends on its own, so the activity stops it. */
     private var scrollAnimation: ObjectAnimator? = null
@@ -76,6 +78,7 @@ class DisplayActivity : AppCompatActivity() {
         val orientation = intent.getIntExtra("ORIENTATION", 0)
         verticalMode = intent.getBooleanExtra("VERTICAL_MODE", false)
         forceScroll = intent.getBooleanExtra("FORCE_SCROLL", false)
+        reverse = intent.getBooleanExtra("REVERSE", false)
         val font = intent.getStringExtra("FONT_ID")
         val bold = intent.getBooleanExtra("BOLD", false)
         val italic = intent.getBooleanExtra("ITALIC", false)
@@ -257,12 +260,13 @@ class DisplayActivity : AppCompatActivity() {
                 return
             }
 
-            ObjectAnimator.ofFloat(
-                displayText,
-                "translationY",
+            // From below the band to above it, or the other way under Reverse direction.
+            val (from, to) = DisplayMath.passEnds(
                 DisplayMath.verticalStartOffset(viewportHeight, textHeight),
-                DisplayMath.verticalEndOffset(viewportHeight, textHeight)
+                DisplayMath.verticalEndOffset(viewportHeight, textHeight),
+                reverse
             )
+            ObjectAnimator.ofFloat(displayText, "translationY", from, to)
         } else {
             // A line taller than the screen, as a large font makes with the phone turned, is centered
             // on the screen like any other. Its view is `wrap_content`, which is never taller than
@@ -285,12 +289,9 @@ class DisplayActivity : AppCompatActivity() {
             displayText.minWidth = availableWidth
             displayText.requestLayout()
             val inset = displayText.paddingLeft.toFloat()
-            ObjectAnimator.ofFloat(
-                displayText,
-                "translationX",
-                availableWidth.toFloat() - inset,
-                -textWidth - inset
-            )
+            // From the right edge of the screen to the left, or the other way under Reverse direction.
+            val (from, to) = DisplayMath.passEnds(availableWidth.toFloat() - inset, -textWidth - inset, reverse)
+            ObjectAnimator.ofFloat(displayText, "translationX", from, to)
         }
 
         animation.duration = DisplayMath.scrollDurationMs(speed)

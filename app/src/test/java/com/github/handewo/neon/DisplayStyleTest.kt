@@ -85,7 +85,7 @@ class DisplayStyleTest {
             DisplayStyle.GAME_BOY_POCKET.fixes
         )
         // The size and the motion stay the user's, as the owner asked.
-        listOf(EditorField.FONT_SIZE, EditorField.SPEED, EditorField.VERTICAL_MODE, EditorField.FORCE_SCROLL, EditorField.ORIENTATION, EditorField.CUTOUT)
+        listOf(EditorField.FONT_SIZE, EditorField.SPEED, EditorField.VERTICAL_MODE, EditorField.FORCE_SCROLL, EditorField.REVERSE, EditorField.ORIENTATION, EditorField.CUTOUT)
             .forEach { assertFalse("$it is fixed", it in DisplayStyle.GAME_BOY_POCKET.fixes) }
     }
 

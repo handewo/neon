@@ -46,7 +46,7 @@
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- On: the text box shows the text as the display will, in its size and colors, and scrolls
-             it. Off: a plain editor at a comfortable size, to type long texts by. The four rows
+             it. Off: a plain editor at a comfortable size, to type long texts by. The five rows
              with a switch are a SwitchRow: they wrap their content and are at least as high as they
              were fixed, so that a label which leaves its switch too little room gives way, wraps
              and makes the row taller. -->
@@ -480,6 +480,38 @@
                 android:layout_gravity="end"/>
         </com.github.handewo.neon.SwitchRow>
 
+        <!-- Off: a line comes in from the right and a vertical text from the bottom, on the display and
+             in the box. On: the text walks the other way, from the left and from the top. -->
+        <com.github.handewo.neon.SwitchRow
+            android:id="@+id/linear_reverse_wrapper"
+            style="?android:attr/switchStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="50dp"
+            android:layout_below="@id/linear_force_scroll_wrapper"
+            android:layout_centerHorizontal="true"
+            android:layout_marginVertical="5dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="13dp"
+                android:layout_marginEnd="16dp"
+                android:text="@string/reverse"
+                android:textColor="?android:attr/colorPrimaryDark"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.switchmaterial.SwitchMaterial
+                android:id="@+id/reverse_switch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:layout_gravity="end"/>
+        </com.github.handewo.neon.SwitchRow>
+
         <!-- What the user wants to keep for good is saved from here, and Load opens the history, where
              what is saved is at the top and what went on display before comes back from: two buttons of
              one size, as wide as the page's fields. -->
@@ -487,7 +519,7 @@
             android:id="@+id/save_history_buttons"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_below="@id/linear_force_scroll_wrapper"
+            android:layout_below="@id/linear_reverse_wrapper"
             android:layout_marginStart="13dp"
             android:layout_marginTop="5dp"
             android:layout_marginEnd="13dp"

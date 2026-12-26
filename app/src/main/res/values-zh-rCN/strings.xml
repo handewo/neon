@@ -23,6 +23,7 @@
     <string name="reverse_landscape">横屏（翻转）</string>
     <string name="vertical">上下滚动</string>
     <string name="force_scroll">强制滚动</string>
+    <string name="reverse">反向滚动</string>
     <string name="preview">实时预览</string>
     <string name="style_label">样式</string>
     <string name="style_plain">纯色</string>
@@ -88,5 +89,6 @@
     <string name="history_caption">字号 %1$d · 速度 %2$d</string>
     <string name="history_caption_cutout">挖孔</string>
     <string name="history_caption_force_scroll">强制滚动</string>
+    <string name="history_caption_reverse">反向</string>
     <string name="history_caption_vertical">纵向</string>
 </resources>

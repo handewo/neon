@@ -23,6 +23,7 @@
     <string name="reverse_landscape">横向き（反転）</string>
     <string name="vertical">縦スクロール</string>
     <string name="force_scroll">強制スクロール</string>
+    <string name="reverse">スクロール方向を反転</string>
     <string name="preview">ライブプレビュー</string>
     <string name="style_label">スタイル</string>
     <string name="style_plain">通常</string>
@@ -88,5 +89,6 @@
     <string name="history_caption">%1$d sp · 速度 %2$d</string>
     <string name="history_caption_cutout">ノッチ</string>
     <string name="history_caption_force_scroll">強制スクロール</string>
+    <string name="history_caption_reverse">逆方向</string>
     <string name="history_caption_vertical">縦</string>
 </resources>

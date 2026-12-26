@@ -23,6 +23,7 @@
     <string name="reverse_landscape">橫向（翻轉）</string>
     <string name="vertical">垂直捲動</string>
     <string name="force_scroll">強制捲動</string>
+    <string name="reverse">反向捲動</string>
     <string name="preview">即時預覽</string>
     <string name="style_label">樣式</string>
     <string name="style_plain">純色</string>
@@ -89,5 +90,6 @@
     <string name="history_caption">字型大小 %1$d · 速度 %2$d</string>
     <string name="history_caption_cutout">凹口</string>
     <string name="history_caption_force_scroll">強制捲動</string>
+    <string name="history_caption_reverse">反向</string>
     <string name="history_caption_vertical">垂直</string>
 </resources>

@@ -61,6 +61,14 @@ class DisplayMathTest {
     }
 
     @Test
+    fun underReverseAPassRunsTheOtherWay() {
+        // A line comes in from the right and goes out at the left; a vertical text comes up from the bottom.
+        assertEquals(1_000f to (-200f), DisplayMath.passEnds(1_000f, -200f, reverse = false))
+        // Reverse direction swaps the two ends of the pass.
+        assertEquals((-200f) to 1_000f, DisplayMath.passEnds(1_000f, -200f, reverse = true))
+    }
+
+    @Test
     fun scrollDecisionsUseTheAvailableSpace() {
         assertTrue(DisplayMath.needsVerticalScroll(1_200f, 1_000))
         assertFalse(DisplayMath.needsVerticalScroll(1_000f, 1_000))

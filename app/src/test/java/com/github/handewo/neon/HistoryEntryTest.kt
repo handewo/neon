@@ -42,6 +42,7 @@ class HistoryEntryTest {
             entry.copy(orientation = 2),
             entry.copy(verticalMode = true),
             entry.copy(forceScroll = true),
+            entry.copy(reverse = true),
             entry.copy(font = "a-font"),
             entry.copy(bold = true),
             entry.copy(italic = true),
@@ -49,7 +50,7 @@ class HistoryEntryTest {
             entry.copy(pixelSize = 2)
         )
         // One different value per setting of the display, the font, its style and the look included.
-        assertEquals(15, others.size)
+        assertEquals(16, others.size)
         others.forEach { other ->
             assertFalse("differing in ${other}", entry.showsTheSameAs(other))
             assertFalse(other.showsTheSameAs(entry))
@@ -79,6 +80,7 @@ class HistoryEntryTest {
         assertEquals(entry.orientation, status.orientation)
         assertEquals(entry.verticalMode, status.verticalMode)
         assertEquals(entry.forceScroll, status.forceScroll)
+        assertEquals(entry.reverse, status.reverse)
         assertEquals(entry.font, status.font)
         assertEquals(entry.bold, status.bold)
         assertEquals(entry.italic, status.italic)

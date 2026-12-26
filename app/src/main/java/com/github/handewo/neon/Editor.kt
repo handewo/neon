@@ -88,6 +88,7 @@ class EditorActivity : AppCompatActivity() {
     private lateinit var previewSwitch: SwitchMaterial
     private lateinit var boldButton: MaterialButton
     private lateinit var italicButton: MaterialButton
+    private lateinit var reverseSwitch: SwitchMaterial
     private lateinit var fontMenu: MaterialAutoCompleteTextView
     private lateinit var styleMenu: MaterialAutoCompleteTextView
     private lateinit var fontStore: FontStore
@@ -149,6 +150,8 @@ class EditorActivity : AppCompatActivity() {
     private var cutout: Boolean = false
     private var verticalMode: Boolean = false
     private var forceScroll: Boolean = false
+    /** Whether the text walks the other way: in from the left, or down from the top. */
+    private var reverse: Boolean = false
     /** The id of the font file the text is drawn in (see [FontStore]), or null for the phone's own font. */
     private var font: String? = null
     /** Whether the text is drawn bold, and whether italic: either, both or neither. */
@@ -337,6 +340,7 @@ class EditorActivity : AppCompatActivity() {
         scroller.speed = speed
         scroller.vertical = verticalMode
         scroller.forceScroll = forceScroll
+        scroller.reverse = reverse
         // With the preview off, the box is an ordinary editor that wraps its text.
         scroller.plainEditor = !preview
         // The box shows the scrolling while it is the preview and is not being edited in.
@@ -495,6 +499,11 @@ class EditorActivity : AppCompatActivity() {
         italicButton.isChecked = value
     }
 
+    private fun showReverse(value: Boolean) {
+        reverse = value
+        reverseSwitch.isChecked = value
+    }
+
     /** A stored value is limited to what its slider can show. */
     private fun withinSlider(value: Int, slider: Slider): Float =
         value.toFloat().coerceIn(slider.valueFrom, slider.valueTo)
@@ -526,6 +535,7 @@ class EditorActivity : AppCompatActivity() {
             showFont(status.font)
             showBold(status.bold)
             showItalic(status.italic)
+            showReverse(status.reverse)
             showStyle(DisplayStyle.fromId(status.style))
             showPixelSize(status.pixelSize)
             fontColor = status.fontColor
@@ -552,6 +562,7 @@ class EditorActivity : AppCompatActivity() {
         orientation = orientation,
         verticalMode = verticalMode,
         forceScroll = forceScroll,
+        reverse = reverse,
         preview = preview,
         font = font,
         bold = bold,
@@ -599,6 +610,7 @@ class EditorActivity : AppCompatActivity() {
         previewSwitch = findViewById(R.id.preview_switch)
         boldButton = findViewById(R.id.bold_button)
         italicButton = findViewById(R.id.italic_button)
+        reverseSwitch = findViewById(R.id.reverse_switch)
         fontMenu = findViewById(R.id.font_view)
         styleMenu = findViewById(R.id.style_view)
         fontStore = FontStore(applicationContext)
@@ -670,6 +682,7 @@ class EditorActivity : AppCompatActivity() {
                     restore(EditorField.FORCE_SCROLL) { showForceScroll(lastStatus.forceScroll) }
                     restore(EditorField.FONT) { showFont(lastStatus.font) }
                     restore(EditorField.BOLD) { showBold(lastStatus.bold) }
+                    restore(EditorField.REVERSE) { showReverse(lastStatus.reverse) }
                     restore(EditorField.ITALIC) { showItalic(lastStatus.italic) }
                     restore(EditorField.STYLE) { showStyle(DisplayStyle.fromId(lastStatus.style)) }
                     restore(EditorField.PIXEL_SIZE) { showPixelSize(lastStatus.pixelSize) }
@@ -757,6 +770,13 @@ class EditorActivity : AppCompatActivity() {
             restoreState.onEdited(EditorField.ITALIC)
             italic = isChecked
             updateEditorTypeface()
+            updateScroller()
+        }
+
+        // On, the text comes in from the left, or down from the top, on the display and in the box.
+        reverseSwitch.setOnCheckedChangeListener { _, isChecked ->
+            restoreState.onEdited(EditorField.REVERSE)
+            reverse = isChecked
             updateScroller()
         }
 
@@ -853,7 +873,8 @@ class EditorActivity : AppCompatActivity() {
             verticalSwitch,
             forceScrollSwitch,
             boldButton,
-            italicButton
+            italicButton,
+            reverseSwitch
         )
             .forEach { leaveTextBoxOnTouch(it) }
     }

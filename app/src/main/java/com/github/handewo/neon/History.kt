@@ -30,6 +30,11 @@ data class HistoryEntry(
     /** Whether the text scrolled even where it would have fit the screen. */
     val forceScroll: Boolean = false,
     /**
+     * Whether the text walked the other way: a line in from the left instead of the right, and a
+     * vertical text down from the top instead of up from the bottom.
+     */
+    val reverse: Boolean = false,
+    /**
      * The id of the font file the text was drawn in (see [FontStore]), or null for the phone's
      * own font.
      */
@@ -70,6 +75,7 @@ data class HistoryEntry(
             orientation == other.orientation &&
             verticalMode == other.verticalMode &&
             forceScroll == other.forceScroll &&
+            reverse == other.reverse &&
             font == other.font &&
             bold == other.bold &&
             italic == other.italic &&
@@ -90,6 +96,7 @@ fun HistoryEntry.toStatus() = EditorStatus(
     orientation = orientation,
     verticalMode = verticalMode,
     forceScroll = forceScroll,
+    reverse = reverse,
     font = font,
     bold = bold,
     italic = italic,
@@ -109,6 +116,7 @@ fun EditorStatus.toHistoryEntry() = HistoryEntry(
     orientation = orientation,
     verticalMode = verticalMode,
     forceScroll = forceScroll,
+    reverse = reverse,
     font = font,
     bold = bold,
     italic = italic,

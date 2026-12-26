@@ -13,7 +13,8 @@ import kotlin.math.ceil
  * use. The editor's text box uses it as its live preview, while the editor's "Live preview"
  * switch is on and the box is not being edited in.
  *
- * Like on the display, the text walks only where it does not fit, unless [forceScroll] is on.
+ * Like on the display, the text walks only where it does not fit, unless [forceScroll] is on,
+ * and under [reverse] it walks the other way: in from the left, or down from the top.
  * While the preview runs, the view lays out all of its text and, in vertical mode, is as tall
  * as the text, at most [maxHeight], under [forceScroll] too: the display's whole-screen band
  * under Force scroll is the display's own, and the preview does not copy it. The text is moved
@@ -58,6 +59,15 @@ class TextScroller(private val view: TextView) {
             field = value
             // The box keeps its size; only the walking changes.
             start()
+        }
+
+    /** Whether the text walks the other way, as the display's "Reverse direction" asks. */
+    var reverse: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            // The pass keeps its ends, the other way round, so the text stays where it is.
+            start(mirrored = true)
         }
 
     /**
@@ -193,30 +203,35 @@ class TextScroller(private val view: TextView) {
 
     /**
      * Starts or restarts the pass with the current settings. The text stays at the same point
-     * of its pass, so a new speed takes effect where the text is instead of starting over.
+     * of its pass, so a new speed takes effect where the text is instead of starting over. Where
+     * the pass now runs the other way ([mirrored]), the same point is as far from its other end.
      */
-    private fun start() {
+    private fun start(mirrored: Boolean = false) {
         if (!active || view.width == 0 || view.height == 0) return
         val layout = view.layout ?: return
-        val position = animation?.takeIf { it.isRunning }?.animatedFraction ?: 0f
+        val running = animation?.takeIf { it.isRunning }
+        val position = running?.animatedFraction ?: 0f
         cancel()
 
         // The view scrolls its own content the usual way: a scroll of -w puts the text entirely
-        // before the view (to its right, or below it), +t entirely past it.
+        // before the view (to its right, or below it), +t entirely past it. Under [reverse] the
+        // pass runs from the one to the other the other way round.
         // Where the text fits the view it stands still, unless it is made to walk.
         if (vertical) {
             if (!DisplayMath.scrolls(layout.height > view.height, forceScroll)) {
                 view.scrollTo(0, 0)
                 return
             }
-            animation = ObjectAnimator.ofInt(view, "scrollY", -view.height, layout.height)
+            val (from, to) = DisplayMath.passEnds(-view.height.toFloat(), layout.height.toFloat(), reverse)
+            animation = ObjectAnimator.ofInt(view, "scrollY", from.toInt(), to.toInt())
         } else {
             val textWidth = ceil(layout.getLineWidth(0)).toInt()
             if (!DisplayMath.scrolls(textWidth > view.width, forceScroll)) {
                 view.scrollTo(0, 0)
                 return
             }
-            animation = ObjectAnimator.ofInt(view, "scrollX", -view.width, textWidth)
+            val (from, to) = DisplayMath.passEnds(-view.width.toFloat(), textWidth.toFloat(), reverse)
+            animation = ObjectAnimator.ofInt(view, "scrollX", from.toInt(), to.toInt())
         }
         val scroll = requireNotNull(animation)
         scroll.duration = DisplayMath.scrollDurationMs(speed)
@@ -224,7 +239,7 @@ class TextScroller(private val view: TextView) {
         scroll.repeatMode = ObjectAnimator.RESTART
         scroll.interpolator = LinearInterpolator()
         scroll.start()
-        scroll.setCurrentFraction(position)
+        scroll.setCurrentFraction(if (mirrored && running != null) 1f - position else position)
         if (paused) scroll.pause()
     }
 }

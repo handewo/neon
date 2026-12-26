@@ -61,4 +61,12 @@ object DisplayMath {
 
     fun verticalEndOffset(viewportHeight: Int, textHeight: Float): Float =
         -verticalStartOffset(viewportHeight, textHeight)
+
+    /**
+     * Where a pass begins and where it ends: the text comes from [start] and goes to [end].
+     * Under [reverse] it walks the other way, a line in from the left instead of the right,
+     * and a vertical text down from the top instead of up from the bottom.
+     */
+    fun passEnds(start: Float, end: Float, reverse: Boolean): Pair<Float, Float> =
+        if (reverse) end to start else start to end
 }

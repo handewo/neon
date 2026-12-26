@@ -23,6 +23,7 @@
     <string name="reverse_landscape">가로 반전</string>
     <string name="vertical">세로 스크롤</string>
     <string name="force_scroll">강제 스크롤</string>
+    <string name="reverse">스크롤 방향 반전</string>
     <string name="preview">실시간 미리보기</string>
     <string name="style_label">스타일</string>
     <string name="style_plain">단색</string>
@@ -88,5 +89,6 @@
     <string name="history_caption">%1$d sp · 속도 %2$d</string>
     <string name="history_caption_cutout">컷아웃</string>
     <string name="history_caption_force_scroll">강제 스크롤</string>
+    <string name="history_caption_reverse">방향 반전</string>
     <string name="history_caption_vertical">세로</string>
 </resources>

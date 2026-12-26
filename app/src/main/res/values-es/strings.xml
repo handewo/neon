@@ -25,6 +25,7 @@
     <!-- A switch label shares its row with the switch; the longer "Desplazamiento vertical" squeezes it from font scale 1.5 on. -->
     <string name="vertical">Desplazar en vertical</string>
     <string name="force_scroll">Forzar desplazamiento</string>
+    <string name="reverse">Invertir el sentido</string>
     <string name="preview">Vista previa en vivo</string>
     <string name="style_label">Estilo</string>
     <string name="style_plain">Sencillo</string>
@@ -97,5 +98,6 @@
     <string name="history_caption">%1$d sp · velocidad %2$d</string>
     <string name="history_caption_cutout">recorte</string>
     <string name="history_caption_force_scroll">desplazamiento forzado</string>
+    <string name="history_caption_reverse">sentido inverso</string>
     <string name="history_caption_vertical">vertical</string>
 </resources>

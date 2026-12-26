@@ -22,6 +22,7 @@
     <string name="reverse_landscape">Reverse landscape</string>
     <string name="vertical">Vertical scroll</string>
     <string name="force_scroll">Force scroll</string>
+    <string name="reverse">Reverse direction</string>
     <string name="preview">Live preview</string>
     <!-- The looks the text can be shown in (DisplayStyle.kt): Plain is the user's own settings.
          The name of the Game Boy Pocket is a brand name and is not translated. -->
@@ -98,6 +99,7 @@
     <string name="history_caption">%1$d sp · speed %2$d</string>
     <string name="history_caption_cutout">cutout</string>
     <string name="history_caption_force_scroll">force scroll</string>
+    <string name="history_caption_reverse">reverse</string>
     <string name="history_caption_vertical">vertical</string>
     <string name="about_fdroid_label" translatable="false">F-Droid</string>
     <string name="about_url_source" translatable="false">https://github.com/handewo/neon</string>

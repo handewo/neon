@@ -23,6 +23,11 @@ data class EditorStatus(
     /** Whether the text scrolls even where it would fit the screen. */
     val forceScroll: Boolean = false,
     /**
+     * Whether the text walks the other way: a line in from the left instead of the right, and a
+     * vertical text down from the top instead of up from the bottom.
+     */
+    val reverse: Boolean = false,
+    /**
      * The id of the font file the text is drawn in (see [FontStore]), or null for the phone's
      * own font.
      */
@@ -87,6 +92,7 @@ fun Intent.putStatus(status: EditorStatus) {
     putExtra("ORIENTATION", status.orientation)
     putExtra("VERTICAL_MODE", status.verticalMode)
     putExtra("FORCE_SCROLL", status.forceScroll)
+    putExtra("REVERSE", status.reverse)
     putExtra("FONT_ID", status.font)
     putExtra("BOLD", status.bold)
     putExtra("ITALIC", status.italic)
@@ -109,6 +115,7 @@ fun Intent.getStatus(): EditorStatus? {
         orientation = getIntExtra("ORIENTATION", 0),
         verticalMode = getBooleanExtra("VERTICAL_MODE", false),
         forceScroll = getBooleanExtra("FORCE_SCROLL", false),
+        reverse = getBooleanExtra("REVERSE", false),
         font = getStringExtra("FONT_ID"),
         bold = getBooleanExtra("BOLD", false),
         italic = getBooleanExtra("ITALIC", false),
@@ -127,7 +134,7 @@ interface EditorStatusDao {
     suspend fun getLastStatus(): EditorStatus?
 }
 
-@Database(entities = [EditorStatus::class, HistoryEntry::class], version = 13)
+@Database(entities = [EditorStatus::class, HistoryEntry::class], version = 14)
 abstract class AppDatabase : androidx.room.RoomDatabase() {
     abstract fun editorStatusDao(): EditorStatusDao
     abstract fun historyDao(): HistoryDao
@@ -154,6 +161,7 @@ abstract class AppDatabase : androidx.room.RoomDatabase() {
                     .addMigrations(MIGRATION_10_11)
                     .addMigrations(MIGRATION_11_12)
                     .addMigrations(MIGRATION_12_13)
+                    .addMigrations(MIGRATION_13_14)
                     .build()
                 INSTANCE = instance
                 instance
@@ -263,5 +271,13 @@ val MIGRATION_12_13 = object : Migration(12, 13) {
         // The smallest dots, as every configuration had before the size could be chosen.
         db.execSQL("ALTER TABLE editor_status ADD COLUMN pixelSize INTEGER NOT NULL DEFAULT 1")
         db.execSQL("ALTER TABLE history ADD COLUMN pixelSize INTEGER NOT NULL DEFAULT 1")
+    }
+}
+
+val MIGRATION_13_14 = object : Migration(13, 14) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // Off, as every configuration walked before the direction could be chosen.
+        db.execSQL("ALTER TABLE editor_status ADD COLUMN reverse INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE history ADD COLUMN reverse INTEGER NOT NULL DEFAULT 0")
     }
 }

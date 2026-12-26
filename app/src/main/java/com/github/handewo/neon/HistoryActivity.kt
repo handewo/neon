@@ -163,6 +163,7 @@ class HistoryActivity : AppCompatActivity() {
         if (style != DisplayStyle.PLAIN) parts += getString(style.nameRes)
         if (entry.verticalMode) parts += getString(R.string.history_caption_vertical)
         if (entry.forceScroll) parts += getString(R.string.history_caption_force_scroll)
+        if (entry.reverse) parts += getString(R.string.history_caption_reverse)
         val orientationLabels = resources.getStringArray(R.array.orientation_options)
         if (entry.orientation in 1..orientationLabels.lastIndex) parts += orientationLabels[entry.orientation]
         if (entry.cutout) parts += getString(R.string.history_caption_cutout)

@@ -24,6 +24,7 @@
     <string name="reverse_landscape">Querformat (umgekehrt)</string>
     <string name="vertical">Vertikal scrollen</string>
     <string name="force_scroll">Scrollen erzwingen</string>
+    <string name="reverse">Richtung umkehren</string>
     <string name="preview">Live-Vorschau</string>
     <string name="style_label">Stil</string>
     <string name="style_plain">Einfach</string>
@@ -92,5 +93,6 @@
     <string name="history_caption">%1$d sp · Geschwindigkeit %2$d</string>
     <string name="history_caption_cutout">Notch</string>
     <string name="history_caption_force_scroll">erzwungenes Scrollen</string>
+    <string name="history_caption_reverse">umgekehrte Richtung</string>
     <string name="history_caption_vertical">vertikal</string>
 </resources>
