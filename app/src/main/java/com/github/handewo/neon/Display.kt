@@ -6,9 +6,9 @@ import android.content.pm.ActivityInfo
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
-import android.text.StaticLayout
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.animation.LinearInterpolator
@@ -79,7 +79,7 @@ class DisplayActivity : AppCompatActivity() {
         val font = intent.getStringExtra("FONT_ID")
         val bold = intent.getBooleanExtra("BOLD", false)
         val italic = intent.getBooleanExtra("ITALIC", false)
-        // The size of the dots, where the style has any: one of the three there are to choose from.
+        // The size of the dots, where the style has any: one of the sizes there are to choose from.
         val pixelSize = intent.getIntExtra("PIXEL_SIZE", DotMath.SMALLEST).coerceIn(DotMath.SMALLEST, DotMath.LEVELS)
         // What the text is drawn with: the settings above, or what the style fixes in their place.
         val look = DisplayStyle.fromId(intent.getStringExtra("STYLE")).lookOf(fontColor, bgColor, shadow, font, bold, italic)
@@ -217,7 +217,7 @@ class DisplayActivity : AppCompatActivity() {
         if (availableWidth <= 0 || availableHeight <= 0) return
 
         val textWidth = displayText.paint.measureText(neonText)
-        val textHeight = if (verticalMode) getTextHeight(neonText, availableWidth) else 0f
+        val textHeight = if (verticalMode) measureTextHeight(availableWidth) else 0f
 
         val animation = if (verticalMode) {
             // The band is as tall as the text, where a line that wraps counts for every line
@@ -305,9 +305,21 @@ class DisplayActivity : AppCompatActivity() {
         if (stoppedByTap) animation.pause()
     }
 
-    private fun getTextHeight(text: String, width: Int): Float {
-        val layout = StaticLayout.Builder.obtain(text, 0, text.length, displayText.paint, width)
-            .build()
-        return layout.height.toFloat()
+    /**
+     * How high the text is on lines [width] pixels wide, without its padding, in the vertical mode:
+     * what the view will need for it. The view itself is asked, by having it measure its text on
+     * such lines. So the height has the view's own line breaking, and the taller lines it gives to
+     * characters the phone's own font lacks, the Chinese ones, which come from a fallback font.
+     *
+     * A `StaticLayout` built here without those came out shorter, the view was made that short,
+     * and the bottom of the last line was never drawn: by a tenth of the text's size for one line
+     * in Chinese, and by nothing in English (found by the owner on 2026-12-25).
+     */
+    private fun measureTextHeight(width: Int): Float {
+        displayText.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        )
+        return (displayText.measuredHeight - displayText.paddingTop - displayText.paddingBottom).toFloat()
     }
 }
