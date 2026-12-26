@@ -151,7 +151,7 @@ class DotMathTest {
         assertEquals(DotShape.ROUND, DotMath.shapeFor(board, 20))
         assertEquals(DotShape.SQUARE, DotMath.shapeFor(board, 5))
         assertEquals(DotShape.SQUARE, DotMath.shapeFor(board, 2))
-        // The Pocket's dots are squares at every width.
+        // The Retro handheld's dots are squares at every width.
         for (pitch in listOf(2, 5, 9, 20)) assertEquals(DotShape.SQUARE, DotMath.shapeFor(pocket, pitch))
     }
 

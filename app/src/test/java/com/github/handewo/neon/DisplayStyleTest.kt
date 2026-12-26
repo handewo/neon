@@ -106,7 +106,7 @@ class DisplayStyleTest {
     }
 
     @Test
-    fun thePocketScreenIsGreenWithDarkDots() {
+    fun theRetroHandheldScreenIsGreenWithDarkDots() {
         val screen = requireNotNull(DisplayStyle.GAME_BOY_POCKET.screen)
 
         assertEquals(0xFFC4CFA1.toInt(), screen.background)
@@ -152,7 +152,7 @@ class DisplayStyleTest {
     }
 
     @Test
-    fun theLedMessageBoardFixesWhatThePocketDoesButTheFontColor() {
+    fun theLedMessageBoardFixesWhatTheRetroHandheldDoesButTheFontColor() {
         assertEquals(DisplayStyle.GAME_BOY_POCKET.fixes - EditorField.FONT_COLOR, DisplayStyle.LED_MESSAGE_BOARD.fixes)
         assertEquals(DisplayStyle.GAME_BOY_POCKET.fixes, DisplayStyle.GAME_BOY_POCKET.fixes)
     }

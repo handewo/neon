@@ -44,7 +44,7 @@ object DotMath {
      * How many dots a line of text needs at least to be read, when it is shown as dots. A row of
      * the history has a text small beside the dots of the screen, and takes smaller ones for it.
      *
-     * Ten were not enough: on a phone the owner could not tell what text an entry of the Pocket
+     * Ten were not enough: on a phone the owner could not tell what text an entry of the Retro handheld
      * had. At eighteen the small letters are seven or eight dots high, and can be told apart. More
      * makes the dots so fine that the strokes grow thin.
      */

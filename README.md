@@ -15,7 +15,7 @@ Or download the latest APK from the [Releases Section](https://github.com/handew
 * Customize color of font,background and scrolling speed.
 * Adjust the glow of the text.
 * Make the text bold or italic.
-* Show the text as the dots of a ready-made screen: the Game Boy Pocket's, or an LED message board in a color of your choice.
+* Show the text as the dots of a ready-made screen, "Retro handheld" or "LED message board", and choose the color of the board's LEDs.
 * Choose your own font file (TTF or OTF).
 * Scroll horizontally or vertically, with your own line breaks.
 * Watch the text box scroll live while you change the settings, or turn "Live preview" off to type a long text at a comfortable size.

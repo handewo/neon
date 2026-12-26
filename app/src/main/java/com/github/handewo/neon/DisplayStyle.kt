@@ -53,12 +53,15 @@ enum class DisplayStyle(val id: String, @StringRes val nameRes: Int, val screen:
     PLAIN("plain", R.string.style_plain, null),
 
     /**
-     * A dot-matrix screen like the Game Boy Pocket's (1996): dark dots on a pale green screen. The
-     * look is the screen's; the size of the text is the user's.
+     * A dot-matrix screen like those of the handheld consoles of 1996: dark dots on a pale green
+     * screen. The look is the screen's; the size of the text is the user's.
+     *
+     * It is shown as Retro handheld, a name of the app's own. Its id is the one it was first stored
+     * by, the name of the console it imitates, so that what a phone stored before still names it.
      */
     GAME_BOY_POCKET(
         "game_boy_pocket",
-        R.string.style_game_boy_pocket,
+        R.string.style_retro_handheld,
         DotScreen(background = 0xFFC4CFA1.toInt(), dots = 0xFF1F1F1F.toInt(), gaps = 0xFFDDE3C9.toInt())
     ),
 

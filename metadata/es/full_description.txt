@@ -7,7 +7,7 @@ Características:
 <li>Personaliza el color de la letra y del fondo, y la velocidad de desplazamiento.</li>
 <li>Ajusta el resplandor del texto.</li>
 <li>Pon el texto en negrita o en cursiva.</li>
-<li>Muestra el texto como los puntos de una pantalla ya hecha: la de Game Boy Pocket, o un panel LED («LED message board») del color que elijas.</li>
+<li>Muestra el texto como los puntos de una pantalla ya hecha, «Retro handheld» o «LED message board», y elige el color de los LED del panel.</li>
 <li>Elige tu propio archivo de fuente (TTF u OTF).</li>
 <li>Desplazamiento horizontal o vertical, con texto de varias líneas en el modo vertical.</li>
 <li>Ve el texto desplazarse mientras cambias los ajustes, o desactiva «Vista previa en vivo» para escribir un texto largo con un tamaño cómodo.</li>
