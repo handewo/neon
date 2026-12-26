@@ -217,7 +217,14 @@ class DisplayActivity : AppCompatActivity() {
         if (availableWidth <= 0 || availableHeight <= 0) return
 
         val textWidth = displayText.paint.measureText(neonText)
-        val textHeight = if (verticalMode) measureTextHeight(availableWidth) else 0f
+        // The lines are as wide as the screen in the vertical mode, and in the horizontal mode the
+        // one line is as wide as it wants to be.
+        val textHeight = measureTextHeight(
+            if (verticalMode) View.MeasureSpec.makeMeasureSpec(availableWidth, View.MeasureSpec.EXACTLY)
+            else View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        )
+        // What the view is made high: the text and its padding.
+        val viewHeight = textHeight.toInt() + displayText.paddingTop + displayText.paddingBottom
 
         val animation = if (verticalMode) {
             // The band is as tall as the text, where a line that wraps counts for every line
@@ -236,7 +243,7 @@ class DisplayActivity : AppCompatActivity() {
             displayConstraint.requestLayout()
 
             displayText.layoutParams.width = availableWidth
-            displayText.layoutParams.height = textHeight.toInt() + displayText.paddingTop + displayText.paddingBottom
+            displayText.layoutParams.height = viewHeight
             // A constraint layout honors a new size only for a child that asks to be laid out.
             // Without this the text view stays as high as the band, and only its first lines are
             // ever drawn.
@@ -257,6 +264,15 @@ class DisplayActivity : AppCompatActivity() {
                 DisplayMath.verticalEndOffset(viewportHeight, textHeight)
             )
         } else {
+            // A line taller than the screen, as a large font makes with the phone turned, is centered
+            // on the screen like any other. Its view is `wrap_content`, which is never taller than
+            // its parent, and a TextView draws its first line from its top however high the view is.
+            // So the view was cut to the height of the screen, the top of the screen stayed blank
+            // and the bottom of the letters was cut off (found by the owner on 2026-12-25).
+            if (viewHeight > availableHeight) {
+                displayText.layoutParams.height = viewHeight
+                displayText.requestLayout()
+            }
             val doesNotFit = DisplayMath.needsHorizontalScroll(textWidth, availableWidth)
             if (!DisplayMath.scrolls(doesNotFit, forceScroll)) {
                 animationStarted = true
@@ -306,18 +322,18 @@ class DisplayActivity : AppCompatActivity() {
     }
 
     /**
-     * How high the text is on lines [width] pixels wide, without its padding, in the vertical mode:
-     * what the view will need for it. The view itself is asked, by having it measure its text on
-     * such lines. So the height has the view's own line breaking, and the taller lines it gives to
-     * characters the phone's own font lacks, the Chinese ones, which come from a fallback font.
+     * How high the text is on the lines [widthSpec] names, without its padding: what the view will
+     * need for it. The view itself is asked, by having it measure its text on such lines. So the
+     * height has the view's own line breaking, and the taller lines it gives to characters the
+     * phone's own font lacks, the Chinese ones, which come from a fallback font.
      *
      * A `StaticLayout` built here without those came out shorter, the view was made that short,
      * and the bottom of the last line was never drawn: by a tenth of the text's size for one line
      * in Chinese, and by nothing in English (found by the owner on 2026-12-25).
      */
-    private fun measureTextHeight(width: Int): Float {
+    private fun measureTextHeight(widthSpec: Int): Float {
         displayText.measure(
-            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            widthSpec,
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         )
         return (displayText.measuredHeight - displayText.paddingTop - displayText.paddingBottom).toFloat()
