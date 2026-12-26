@@ -1,0 +1,6 @@
+- Styles d'affichage : « Retro handheld », l'écran vert à matrice de points d'une console de 1996
+- « LED message board » : des LED rondes dans la couleur de votre choix
+- Taille des pixels : quatre tailles de points au choix
+- Inverser le sens : le texte peut défiler dans l'autre sens
+- Corrigé : le bas d'un texte vertical en chinois était coupé
+- Corrigé : une ligne plus haute que l'écran est centrée en mode paysage

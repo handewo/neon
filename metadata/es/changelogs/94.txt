@@ -1,0 +1,6 @@
+- Estilos: «Retro handheld», la pantalla verde de matriz de puntos de una consola de 1996
+- «LED message board»: LED redondos del color que elijas
+- Tamaño de píxel: cuatro tamaños de punto para elegir
+- Invertir el sentido: el texto puede ir en el sentido contrario
+- Corregido: se cortaba la parte inferior de un texto vertical en chino
+- Corregido: una línea más alta que la pantalla se centra en horizontal

@@ -1,0 +1,6 @@
+- Anzeigestile: „Retro handheld“, der grüne Punktmatrix-Bildschirm eines Handhelds von 1996
+- „LED message board“: runde LEDs in einer Farbe Ihrer Wahl
+- Pixelgröße: vier Punktgrößen zur Auswahl
+- Richtung umkehren: Der Text kann andersherum laufen
+- Behoben: Der untere Teil eines chinesischen Textes im Senkrechtmodus war abgeschnitten
+- Behoben: Eine Zeile, die höher als der Bildschirm ist, wird im Querformat zentriert

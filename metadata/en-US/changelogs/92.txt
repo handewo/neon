@@ -1,0 +1,6 @@
+- Display styles: Retro handheld, the green dot-matrix screen of a 1996 handheld
+- LED message board: round LEDs in a color of your choice
+- Pixel size: four sizes of dot to choose from
+- Reverse direction switch: the text walks the other way
+- Fixed: the bottom of a vertical text in Chinese was cut off
+- Fixed: a line taller than the screen is centered when the phone is turned
